@@ -1,0 +1,18 @@
+{
+    "name": "Doris.Realify.Editor",
+    "rootNamespace": "Doris.Realify.Editor",
+    "references": [],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "DORIS_REALIFY"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

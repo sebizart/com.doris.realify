@@ -1,0 +1,17 @@
+{
+    "name": "Doris.Realify",
+    "rootNamespace": "Doris.Realify",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "DORIS_REALIFY",
+        "UNITY_EDITOR || DEVELOPMENT_BUILD || DORIS_REALIFY_RELEASE"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

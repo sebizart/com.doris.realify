@@ -1,0 +1,309 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<StringResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+	<Resources>
+		<StringResource id="ID_Realify_Btn_Cancel" value="Annuler"/>
+		<StringResource id="ID_Realify_Btn_Check" value="Vérifier"/>
+		<StringResource id="ID_Realify_Btn_Confirm" value="Confirmer ?"/>
+		<StringResource id="ID_Realify_Btn_Delete" value="Supprimer"/>
+		<StringResource id="ID_Realify_Btn_Download" value="Télécharger {0} ({1})"/>
+		<StringResource id="ID_Realify_Btn_Generate" value="Générer"/>
+		<StringResource id="ID_Realify_Btn_Install" value="Installer le modèle"/>
+		<StringResource id="ID_Realify_Btn_InstallShort" value="Installer"/>
+		<StringResource id="ID_Realify_Btn_OpenFolder" value="Ouvrir le dossier"/>
+		<StringResource id="ID_Realify_Btn_OpenImage" value="Ouvrir l'image"/>
+		<StringResource id="ID_Realify_Btn_Refresh" value="Actualiser"/>
+		<StringResource id="ID_Realify_Btn_Release" value="Libérer la mémoire"/>
+		<StringResource id="ID_Realify_Btn_Remove" value="Retirer"/>
+		<StringResource id="ID_Realify_Btn_Reset" value="Réinitialiser"/>
+		<StringResource id="ID_Realify_Btn_Restart" value="Recommencer de zéro"/>
+		<StringResource id="ID_Realify_Btn_RestartConfirm" value="Confirmer : tout supprimer et retélécharger"/>
+		<StringResource id="ID_Realify_Btn_Resume" value="Reprendre l'installation"/>
+		<StringResource id="ID_Realify_Btn_ResumeShort" value="Reprendre"/>
+		<StringResource id="ID_Realify_Btn_Uninstall" value="Désinstaller"/>
+
+		<StringResource id="ID_Realify_Chroma_Light" value="Légère"/>
+		<StringResource id="ID_Realify_Chroma_None" value="Aucune"/>
+		<StringResource id="ID_Realify_Chroma_Strong" value="Marquée"/>
+
+		<StringResource id="ID_Realify_Culture" value="fr-FR"/>
+
+		<StringResource id="ID_Realify_Details_Label" value="Détails supplémentaires (facultatif)"/>
+		<StringResource id="ID_Realify_Details_Placeholder" value="ex. : coque rouge, port industriel en arrière-plan"/>
+
+		<StringResource id="ID_Realify_Dof_Light" value="Légère"/>
+		<StringResource id="ID_Realify_Dof_None" value="Tout net"/>
+		<StringResource id="ID_Realify_Dof_Strong" value="Marquée"/>
+
+		<StringResource id="ID_Realify_Downloads_K" value="{0} k téléch."/>
+		<StringResource id="ID_Realify_Downloads_M" value="{0} M téléch."/>
+		<StringResource id="ID_Realify_Downloads_N" value="{0} téléch."/>
+
+		<StringResource id="ID_Realify_Env_ApproxSize" value="≈ 9 Go à télécharger (PyTorch ≈ 3,5 Go, modèle 5,5 Go)"/>
+		<StringResource id="ID_Realify_Env_Cancelled" value="Installation interrompue"/>
+		<StringResource id="ID_Realify_Env_Failed" value="Échec de l'installation (détails dans la console)"/>
+		<StringResource id="ID_Realify_Env_Folder" value="Dossier : {0}"/>
+		<StringResource id="ID_Realify_Env_Installed" value="{0} installé"/>
+		<StringResource id="ID_Realify_Env_Installing" value="Installation en cours"/>
+		<StringResource id="ID_Realify_Env_NotInstalled" value="Modèle non installé"/>
+		<StringResource id="ID_Realify_Env_Partial" value="Installation incomplète"/>
+		<StringResource id="ID_Realify_Env_Summary" value="Python {0}, PyTorch CUDA, {1} · {2}"/>
+
+		<StringResource id="ID_Realify_Fidelity_Balanced" value="Équilibrée"/>
+		<StringResource id="ID_Realify_Fidelity_Free" value="Libre"/>
+		<StringResource id="ID_Realify_Fidelity_Strict" value="Stricte"/>
+
+		<StringResource id="ID_Realify_Focus_Background" value="Arrière-plan"/>
+		<StringResource id="ID_Realify_Focus_Center" value="Sujet au centre"/>
+		<StringResource id="ID_Realify_Focus_Foreground" value="Premier plan"/>
+
+		<StringResource id="ID_Realify_Fov_FromView" value="Comme la vue"/>
+		<StringResource id="ID_Realify_Fov_Note" value="Appliqué à la caméra de capture seulement : la vue Scene ne bouge pas."/>
+
+		<StringResource id="ID_Realify_Halo_Light" value="Léger"/>
+		<StringResource id="ID_Realify_Halo_None" value="Aucun"/>
+		<StringResource id="ID_Realify_Halo_Strong" value="Marqué"/>
+
+		<StringResource id="ID_Realify_Hub_BadResponse" value="réponse Hugging Face illisible"/>
+		<StringResource id="ID_Realify_Hub_Gated" value="accès restreint (compte Hugging Face requis)"/>
+		<StringResource id="ID_Realify_Hub_NoRevision" value="révision introuvable"/>
+		<StringResource id="ID_Realify_Hub_NoWeights" value="dossier {0} sans poids .safetensors"/>
+		<StringResource id="ID_Realify_Hub_NotDiffusers" value="pas au format diffusers"/>
+		<StringResource id="ID_Realify_Hub_NotFound" value="modèle introuvable sur Hugging Face"/>
+		<StringResource id="ID_Realify_Hub_Private" value="modèle privé"/>
+		<StringResource id="ID_Realify_Hub_Quantization" value="format {0} non pris en charge"/>
+		<StringResource id="ID_Realify_Hub_TooSmall" value="modèle de test ou incomplet (moins de 1 Go)"/>
+		<StringResource id="ID_Realify_Hub_Unknown" value="inconnu"/>
+		<StringResource id="ID_Realify_Hub_WrongClass" value="type {0}, pas FLUX.2 klein"/>
+
+		<StringResource id="ID_Realify_Install_AfterAttempts" value="{0} (après {1} tentatives)"/>
+		<StringResource id="ID_Realify_Install_CheckTorch" value="Vérification de PyTorch CUDA"/>
+		<StringResource id="ID_Realify_Install_Cleaning" value="Suppression de l'installation précédente"/>
+		<StringResource id="ID_Realify_Install_ExitCode" value="code de sortie {0}."/>
+		<StringResource id="ID_Realify_Install_Locked" value="Fichier verrouillé par un autre programme : {0}"/>
+		<StringResource id="ID_Realify_Install_Model" value="Téléchargement du modèle {0}, {1} (reprise possible)"/>
+		<StringResource id="ID_Realify_Install_Python" value="Installation de Python {0}"/>
+		<StringResource id="ID_Realify_Install_ReinstallTorch" value="PyTorch incorrect : réinstallation de la version CUDA"/>
+		<StringResource id="ID_Realify_Install_Retry" value="Tentative {0}/{1} interrompue : reprise dans {2} s"/>
+		<StringResource id="ID_Realify_Install_Torch" value="Installation de PyTorch CUDA et diffusers (≈ 2,5 Go)"/>
+		<StringResource id="ID_Realify_Install_Uv" value="Téléchargement de uv"/>
+		<StringResource id="ID_Realify_Install_UvMissing" value="uv.exe absent de l'archive téléchargée."/>
+
+		<StringResource id="ID_Realify_Lens_24" value="Grand angle 24 mm"/>
+		<StringResource id="ID_Realify_Lens_85" value="Télé 85 mm"/>
+
+		<StringResource id="ID_Realify_LensFx_Flare" value="Reflets (flare)"/>
+		<StringResource id="ID_Realify_LensFx_None" value="Aucun"/>
+		<StringResource id="ID_Realify_LensFx_Vignette" value="Vignettage"/>
+
+		<StringResource id="ID_Realify_License_Named" value="licence {0}"/>
+		<StringResource id="ID_Realify_License_NonCommercial" value="licence non commerciale"/>
+		<StringResource id="ID_Realify_License_Other" value="licence spécifique (voir la page)"/>
+		<StringResource id="ID_Realify_License_Unknown" value="licence non précisée"/>
+
+		<StringResource id="ID_Realify_Look_Cinematic" value="Cinématographique"/>
+		<StringResource id="ID_Realify_Look_Editorial" value="Reportage"/>
+		<StringResource id="ID_Realify_Look_Natural" value="Photo naturelle"/>
+
+		<StringResource id="ID_Realify_Meta_Chroma" value="Aberration chromatique : {0}"/>
+		<StringResource id="ID_Realify_Meta_Dof" value="Profondeur de champ : {0}"/>
+		<StringResource id="ID_Realify_Meta_Fidelity" value="Fidélité : {0}"/>
+		<StringResource id="ID_Realify_Meta_Focus" value="Mise au point : {0}"/>
+		<StringResource id="ID_Realify_Meta_Fov" value="FOV : {0}°"/>
+		<StringResource id="ID_Realify_Meta_Halo" value="Halo : {0}"/>
+		<StringResource id="ID_Realify_Meta_Lens" value="Objectif : {0}"/>
+		<StringResource id="ID_Realify_Meta_LensFx" value="Effet d'objectif : {0}"/>
+		<StringResource id="ID_Realify_Meta_Look" value="Rendu : {0}"/>
+		<StringResource id="ID_Realify_Meta_Model" value="Modèle : {0}"/>
+		<StringResource id="ID_Realify_Meta_Output" value="Sortie : {0} × {1}"/>
+		<StringResource id="ID_Realify_Meta_Sea" value="Mer : {0}"/>
+		<StringResource id="ID_Realify_Meta_Seed" value="Seed : {0}"/>
+		<StringResource id="ID_Realify_Meta_Time" value="Moment : {0}"/>
+		<StringResource id="ID_Realify_Meta_View" value="Vue : {0} × {1}"/>
+		<StringResource id="ID_Realify_Meta_Water" value="Eau : {0}"/>
+		<StringResource id="ID_Realify_Meta_Weather" value="Météo : {0}"/>
+
+		<StringResource id="ID_Realify_Model_BaseSlow" value="base, 28 étapes (lent)"/>
+		<StringResource id="ID_Realify_Model_Default" value="par défaut"/>
+		<StringResource id="ID_Realify_Model_Distilled" value="4 étapes"/>
+		<StringResource id="ID_Realify_Model_Tested" value="testé"/>
+		<StringResource id="ID_Realify_Model_Untested" value="non testé"/>
+
+		<StringResource id="ID_Realify_Models_Base" value="base, 28 étapes"/>
+		<StringResource id="ID_Realify_Models_Catalog" value="Catalogue Hugging Face (compatibles FLUX.2 klein)"/>
+		<StringResource id="ID_Realify_Models_CatalogCount" value="{0} version(s) utilisable(s) sur cette machine ({1} Go de RAM, {2} Go de VRAM) · {3} trop lourde(s) masquée(s) · le modèle par défaut est dans la liste du haut"/>
+		<StringResource id="ID_Realify_Models_CatalogHint" value="Les versions FLUX.2 klein s'affichent à l'ouverture du mode avancé."/>
+		<StringResource id="ID_Realify_Models_CheckFailed" value="Vérification impossible : {0}"/>
+		<StringResource id="ID_Realify_Models_CheckFailedLower" value="vérification impossible : {0}"/>
+		<StringResource id="ID_Realify_Models_Checking" value="Vérification des modèles : {0} / {1}…"/>
+		<StringResource id="ID_Realify_Models_CommunityHeader" value="Communauté · plus téléchargés · {0} autre(s) non installable(s) masqué(s)"/>
+		<StringResource id="ID_Realify_Models_Custom" value="Autre modèle"/>
+		<StringResource id="ID_Realify_Models_CustomChecking" value="Vérification de {0}…"/>
+		<StringResource id="ID_Realify_Models_CustomDefault" value="C'est le modèle par défaut, déjà dans la liste."/>
+		<StringResource id="ID_Realify_Models_CustomInvalid" value="Indiquez un identifiant « utilisateur/modele » ou un lien huggingface.co/…"/>
+		<StringResource id="ID_Realify_Models_CustomOk" value="{0} : compatible"/>
+		<StringResource id="ID_Realify_Models_CustomPlaceholder" value="utilisateur/modele ou lien huggingface.co"/>
+		<StringResource id="ID_Realify_Models_CustomRejected" value="{0} : non installable ({1})."/>
+		<StringResource id="ID_Realify_Models_CustomTooHeavy" value="{0} : trop lourd pour cette machine ({1})"/>
+		<StringResource id="ID_Realify_Models_Fits" value="tient en {0} Go"/>
+		<StringResource id="ID_Realify_Models_HubUnreachable" value="Hugging Face injoignable : {0}"/>
+		<StringResource id="ID_Realify_Models_InList" value="dans la liste"/>
+		<StringResource id="ID_Realify_Models_Incomplete" value="téléchargement incomplet"/>
+		<StringResource id="ID_Realify_Models_Legacy" value="Anciens modèles SDXL et Qwen : {0} sur le disque"/>
+		<StringResource id="ID_Realify_Models_NotDownloaded" value="pas encore téléchargé"/>
+		<StringResource id="ID_Realify_Models_NotInstallable" value="non installable"/>
+		<StringResource id="ID_Realify_Models_Note_4BFull" value="4B officiel pleine précision : même qualité que le modèle par défaut, plus lourd"/>
+		<StringResource id="ID_Realify_Models_Note_9BFull" value="9B pleine précision : qualité maximale, très lourd"/>
+		<StringResource id="ID_Realify_Models_Note_9BSdnq" value="9B compressé 4 bits : plus réaliste, environ 2× plus lent"/>
+		<StringResource id="ID_Realify_Models_Note_Base4B" value="4B base non distillé : 28 étapes, plus lent"/>
+		<StringResource id="ID_Realify_Models_Offload" value="par étapes, plus lent"/>
+		<StringResource id="ID_Realify_Models_Querying" value="Interrogation de Hugging Face…"/>
+		<StringResource id="ID_Realify_Models_ShowCommunity" value="Inclure les modèles de la communauté"/>
+		<StringResource id="ID_Realify_Models_Title" value="Modèle"/>
+
+		<StringResource id="ID_Realify_Note_DofCapped" value="Fidélité stricte : la profondeur de champ est limitée à « Légère » pour ne pas flouter d'objets."/>
+
+		<StringResource id="ID_Realify_Opt_Advanced" value="Mode avancé"/>
+		<StringResource id="ID_Realify_Opt_Chroma" value="Aberration chromatique"/>
+		<StringResource id="ID_Realify_Opt_Dof" value="Profondeur de champ"/>
+		<StringResource id="ID_Realify_Opt_Fidelity" value="Fidélité à la vue"/>
+		<StringResource id="ID_Realify_Opt_Focus" value="Mise au point"/>
+		<StringResource id="ID_Realify_Opt_Folder" value="Dossier"/>
+		<StringResource id="ID_Realify_Opt_Fov" value="Champ de vision (FOV)"/>
+		<StringResource id="ID_Realify_Opt_Halo" value="Halo sur les hautes lumières"/>
+		<StringResource id="ID_Realify_Opt_Lens" value="Objectif (caractère optique, le cadrage reste celui de la vue)"/>
+		<StringResource id="ID_Realify_Opt_LensFx" value="Effet d'objectif"/>
+		<StringResource id="ID_Realify_Opt_Look" value="Rendu"/>
+		<StringResource id="ID_Realify_Opt_OpenWhenDone" value="Ouvrir l'image à la fin"/>
+		<StringResource id="ID_Realify_Opt_Output" value="Taille de sortie"/>
+		<StringResource id="ID_Realify_Opt_Random" value="Aléatoire"/>
+		<StringResource id="ID_Realify_Opt_Sea" value="Mer"/>
+		<StringResource id="ID_Realify_Opt_Seed" value="Seed"/>
+		<StringResource id="ID_Realify_Opt_Time" value="Moment de la journée"/>
+		<StringResource id="ID_Realify_Opt_Upscale" value="Agrandissement"/>
+		<StringResource id="ID_Realify_Opt_Weather" value="Météo"/>
+
+		<StringResource id="ID_Realify_Output_View" value="Comme la vue"/>
+
+		<StringResource id="ID_Realify_Phase_AlreadyLoading" value="Déjà en cours"/>
+		<StringResource id="ID_Realify_Phase_SendView" value="Envoi de la vue au modèle"/>
+
+		<StringResource id="ID_Realify_Preview_After" value="Après"/>
+		<StringResource id="ID_Realify_Preview_Before" value="Avant"/>
+
+		<StringResource id="ID_Realify_Prompt_Label" value="Prompt généré (modifiable)"/>
+
+		<StringResource id="ID_Realify_Result_Cancelled" value="Génération annulée (le modèle sera rechargé au prochain rendu)."/>
+		<StringResource id="ID_Realify_Result_CaptureFailed" value="Capture de la vue impossible : {0}"/>
+		<StringResource id="ID_Realify_Result_Done" value="Terminé en {0} : {1}"/>
+		<StringResource id="ID_Realify_Result_ImageMissing" value="Image introuvable : {0}"/>
+		<StringResource id="ID_Realify_Result_NoPreview" value="aperçu impossible"/>
+		<StringResource id="ID_Realify_Result_NoView" value="Aucune vue Scene : ouvrez ou activez une vue Scene."/>
+		<StringResource id="ID_Realify_Result_Released" value="Modèle déchargé : mémoire libérée."/>
+		<StringResource id="ID_Realify_Result_SeeConsole" value="(détails dans la console)"/>
+		<StringResource id="ID_Realify_Result_UnknownError" value="Erreur inconnue"/>
+
+		<StringResource id="ID_Realify_Run_AlmostDone" value="Presque terminé"/>
+		<StringResource id="ID_Realify_Run_Elapsed" value="Écoulé {0}"/>
+		<StringResource id="ID_Realify_Run_Finalizing" value="Finalisation"/>
+		<StringResource id="ID_Realify_Run_HintDefault" value="Temps estimés par défaut : ils s'affineront avec vos prochains rendus."/>
+		<StringResource id="ID_Realify_Run_HintFirst" value="Le modèle se charge une seule fois par session : les rendus suivants seront plus rapides."/>
+		<StringResource id="ID_Realify_Run_HintHistory" value="Temps estimés d'après vos rendus précédents."/>
+		<StringResource id="ID_Realify_Run_Overrun" value="Plus long que prévu, patientez…"/>
+		<StringResource id="ID_Realify_Run_Remaining" value="≈ {0} restantes"/>
+
+		<StringResource id="ID_Realify_Sea_Calm" value="Calme"/>
+		<StringResource id="ID_Realify_Sea_None" value="Sans objet"/>
+		<StringResource id="ID_Realify_Sea_Rough" value="Agitée"/>
+		<StringResource id="ID_Realify_Sea_Swell" value="Forte houle"/>
+
+		<StringResource id="ID_Realify_Server_Busy" value="Un rendu est déjà en cours."/>
+		<StringResource id="ID_Realify_Server_Died" value="Le serveur Python s'est arrêté."/>
+		<StringResource id="ID_Realify_Server_DiedAtStart" value="Le serveur Python s'est arrêté au démarrage."/>
+		<StringResource id="ID_Realify_Server_EnvBroken" value="Environnement Python incomplet : cliquez sur « Reprendre l'installation » pour le réparer."/>
+		<StringResource id="ID_Realify_Server_Loaded" value="Modèle chargé"/>
+		<StringResource id="ID_Realify_Server_Loading" value="Chargement du modèle (une fois par session)"/>
+		<StringResource id="ID_Realify_Server_Sending" value="Envoi de la vue"/>
+		<StringResource id="ID_Realify_Server_Starting" value="Démarrage de Python et de PyTorch"/>
+		<StringResource id="ID_Realify_Server_Stopped" value="Serveur arrêté."/>
+
+		<StringResource id="ID_Realify_Size_GB" value="{0} Go"/>
+		<StringResource id="ID_Realify_Size_MB" value="{0} Mo"/>
+
+		<StringResource id="ID_Realify_Step_Capture" value="Capture de la vue"/>
+		<StringResource id="ID_Realify_Step_Decode" value="Décodage de l'image"/>
+		<StringResource id="ID_Realify_Step_Denoise" value="Création de l'image"/>
+		<StringResource id="ID_Realify_Step_Finalize" value="Enregistrement"/>
+		<StringResource id="ID_Realify_Step_Load" value="Chargement de {0} en mémoire"/>
+		<StringResource id="ID_Realify_Step_Loaded" value="Modèle déjà chargé"/>
+		<StringResource id="ID_Realify_Step_Prompt" value="Lecture de la vue et des consignes"/>
+		<StringResource id="ID_Realify_Step_Start" value="Démarrage de Python"/>
+		<StringResource id="ID_Realify_Step_Upscale" value="Agrandissement à {0} × {1}"/>
+
+		<StringResource id="ID_Realify_Time_Afternoon" value="Après-midi"/>
+		<StringResource id="ID_Realify_Time_Day" value="Jour"/>
+		<StringResource id="ID_Realify_Time_Morning" value="Matin"/>
+		<StringResource id="ID_Realify_Time_Night" value="Nuit"/>
+		<StringResource id="ID_Realify_Time_Sunset" value="Coucher de soleil"/>
+
+		<StringResource id="ID_Realify_Upscale_Ai" value="IA (Real-ESRGAN)"/>
+		<StringResource id="ID_Realify_Upscale_Fast" value="Rapide (Lanczos)"/>
+
+		<StringResource id="ID_Realify_View_Active" value="Vue Scene active · {0} × {1} · caméra propre, sans gizmos"/>
+		<StringResource id="ID_Realify_View_None" value="Aucune vue Scene ouverte"/>
+		<StringResource id="ID_Realify_View_Output" value="Image finale : {0} × {1} px, même cadrage que la vue"/>
+		<StringResource id="ID_Realify_View_Surface" value="à la surface : ligne de flottaison conservée"/>
+		<StringResource id="ID_Realify_View_Underwater" value="sous l'eau : couleurs et visibilité de la vue conservées, rien d'ajouté"/>
+
+		<StringResource id="ID_Realify_WM_Header" value="Rendu IA"/>
+
+		<StringResource id="ID_Realify_Water_Above" value="au-dessus de l'eau"/>
+		<StringResource id="ID_Realify_Water_Surface" value="à la surface de l'eau"/>
+		<StringResource id="ID_Realify_Water_Under" value="sous l'eau"/>
+
+		<StringResource id="ID_Realify_Weather_Clear" value="Calme"/>
+		<StringResource id="ID_Realify_Weather_Cloudy" value="Nuageux"/>
+		<StringResource id="ID_Realify_Weather_Fog" value="Brouillard"/>
+		<StringResource id="ID_Realify_Weather_Rain" value="Pluie"/>
+		<StringResource id="ID_Realify_Weather_Snow" value="Neige"/>
+		<StringResource id="ID_Realify_Weather_Storm" value="Tempête"/>
+		<StringResource id="ID_Realify_Weather_Thunder" value="Orage"/>
+
+		<StringResource id="ID_Realify_Py_BlocksFailed" value="Certains blocs n'ont pas pu être téléchargés (détails dans la console)."/>
+		<StringResource id="ID_Realify_Py_CheckHub" value="Vérification de l'accès à Hugging Face"/>
+		<StringResource id="ID_Realify_Py_Decode" value="Décodage de l'image"/>
+		<StringResource id="ID_Realify_Py_DiskSpace" value="Espace disque insuffisant : {0} Go nécessaires, {1} Go libres"/>
+		<StringResource id="ID_Realify_Py_Done" value="{0} × {1} · généré en {2} × {3} · VRAM max {4} Go"/>
+		<StringResource id="ID_Realify_Py_DoneUpscaled" value="{0} × {1} · généré en {2} × {3} · agrandi {5} · VRAM max {4} Go"/>
+		<StringResource id="ID_Realify_Py_Downloaded" value="{0} Go téléchargés et vérifiés"/>
+		<StringResource id="ID_Realify_Py_EmptyFileList" value="Liste des fichiers du modèle vide."/>
+		<StringResource id="ID_Realify_Py_EnvIncomplete" value="Environnement Python incomplet ({0}). Relancez l'installation."/>
+		<StringResource id="ID_Realify_Py_FileCorrupt" value="Fichier corrompu, il sera retéléchargé : {0}"/>
+		<StringResource id="ID_Realify_Py_FileIncomplete" value="Fichier incomplet : {0}"/>
+		<StringResource id="ID_Realify_Py_HubUnreachable" value="Hugging Face injoignable (réseau, proxy, pare-feu ?) : {0}"/>
+		<StringResource id="ID_Realify_Py_Loaded" value="Chargé : {0}"/>
+		<StringResource id="ID_Realify_Py_Loading" value="Chargement : {0}"/>
+		<StringResource id="ID_Realify_Py_NoGpu" value="Aucun GPU CUDA détecté. Vérifiez le pilote NVIDIA."/>
+		<StringResource id="ID_Realify_Py_NoGpuCuda" value="PyTorch CUDA installé mais aucun GPU détecté. Vérifiez le pilote NVIDIA."/>
+		<StringResource id="ID_Realify_Py_PlaceOnGpu" value="Placement sur la carte graphique"/>
+		<StringResource id="ID_Realify_Py_Prepare" value="Préparation {0} × {1}"/>
+		<StringResource id="ID_Realify_Py_Progress" value="{0} / {1} Go · {2} Mo/s"/>
+		<StringResource id="ID_Realify_Py_ProgressEta" value="{0} / {1} Go · {2} Mo/s · reste {3} min {4} s"/>
+		<StringResource id="ID_Realify_Py_ProgressEtaIdle" value="{0} / {1} Go · {2} Mo/s · reste {3} min {4} s · aucune donnée depuis {5} s"/>
+		<StringResource id="ID_Realify_Py_ProgressIdle" value="{0} / {1} Go · {2} Mo/s · aucune donnée depuis {5} s"/>
+		<StringResource id="ID_Realify_Py_ReadModelFiles" value="Lecture des fichiers du modèle"/>
+		<StringResource id="ID_Realify_Py_ReadPrompt" value="Lecture du prompt"/>
+		<StringResource id="ID_Realify_Py_ReadView" value="Analyse de la vue capturée"/>
+		<StringResource id="ID_Realify_Py_Ready" value="{0} {1} Go{2}"/>
+		<StringResource id="ID_Realify_Py_Resize" value="Redimensionnement {0} × {1}"/>
+		<StringResource id="ID_Realify_Py_Resume" value="Reprise : {0} Go déjà téléchargés"/>
+		<StringResource id="ID_Realify_Py_Save" value="Enregistrement {0} × {1}"/>
+		<StringResource id="ID_Realify_Py_Stalled" value="Téléchargement bloqué : aucune donnée reçue depuis {0} s"/>
+		<StringResource id="ID_Realify_Py_Step" value="Étape {0} / {1}"/>
+		<StringResource id="ID_Realify_Py_UpscaleFallback" value="Agrandissement IA indisponible : redimensionnement classique"/>
+		<StringResource id="ID_Realify_Py_UpscaleTile" value="Agrandissement IA · zone {0} / {1}"/>
+		<StringResource id="ID_Realify_Py_UpscalerDownload" value="Téléchargement de l'agrandisseur IA (67 Mo, une seule fois)"/>
+		<StringResource id="ID_Realify_Py_UpscalerDownloadPercent" value="Téléchargement de l'agrandisseur IA {0} %"/>
+		<StringResource id="ID_Realify_Py_Verify" value="Vérification de l'intégrité (sha256)"/>
+		<StringResource id="ID_Realify_Py_VerifyPercent" value="Vérification de l'intégrité (sha256) {0} %"/>
+	</Resources>
+</StringResources>

@@ -1,0 +1,718 @@
+import ctypes
+import fnmatch
+import gc
+import inspect
+import json
+import os
+import sys
+import threading
+import time
+import traceback
+from pathlib import Path
+
+MODEL = os.environ.get("REALIFY_MODEL", "Disty0/FLUX.2-klein-4B-SDNQ-4bit-dynamic")
+REVISION = os.environ.get("REALIFY_REVISION") or None
+PATTERNS = [_p for _p in os.environ.get("REALIFY_INCLUDE", "model_index.json;scheduler/*;text_encoder/*;tokenizer/*;transformer/*;vae/*").split(";") if _p]
+TAG = "@@REALIFY "
+
+
+def send(_kind, **_data):
+    _data["type"] = _kind
+    sys.stdout.write(TAG + json.dumps(_data) + "\n")
+    sys.stdout.flush()
+
+
+def say(_kind, _msg, _text, *_args, **_data):
+    send(_kind, text=_text, msg=_msg, args=[str(_a) for _a in _args], **_data)
+
+
+def watch_parent(_pid):
+    if _pid <= 0 or os.name != "nt":
+        return
+    _kernel = ctypes.windll.kernel32
+    _handle = _kernel.OpenProcess(0x00100000, False, _pid)
+    if not _handle:
+        return
+
+    def run():
+        _kernel.WaitForSingleObject(_handle, 0xFFFFFFFF)
+        os._exit(0)
+
+    threading.Thread(target=run, daemon=True).start()
+
+
+def wanted(_name):
+    return any(fnmatch.fnmatch(_name, _pattern) for _pattern in PATTERNS)
+
+
+def free_memory():
+    gc.collect()
+    try:
+        import torch
+
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except ImportError:
+        pass
+
+
+STALL_SECONDS = 90
+EXIT_NETWORK = 2
+EXIT_STALLED = 3
+EXIT_CORRUPTED = 4
+EXIT_BROKEN_ENV = 10
+CHUNK = 32 * 1024 * 1024
+WORKERS = 12
+ENDPOINT = os.environ.get("HF_ENDPOINT", "https://huggingface.co").rstrip("/")
+USER_AGENT = "doris-realify/1.0"
+
+
+def model_dir():
+    return Path(os.environ["REALIFY_MODEL_DIR"])
+
+
+def http_open(_url, _start=None, _end=None, _timeout=30):
+    import urllib.request
+
+    _request = urllib.request.Request(_url, headers={"User-Agent": USER_AGENT})
+    if _start is not None:
+        _request.add_header("Range", f"bytes={_start}-{_end}")
+    return urllib.request.urlopen(_request, timeout=_timeout)
+
+
+def list_files():
+    from urllib.parse import quote
+
+    _url = f"{ENDPOINT}/api/models/{MODEL}/revision/{REVISION or 'main'}?blobs=true"
+    with http_open(_url) as _response:
+        _info = json.loads(_response.read().decode("utf-8"))
+    _files = []
+    for _s in _info.get("siblings", []):
+        _name = _s["rfilename"]
+        if not wanted(_name):
+            continue
+        _lfs = _s.get("lfs") or {}
+        _files.append(
+            {
+                "name": _name,
+                "size": int(_s.get("size") or _lfs.get("size") or 0),
+                "sha256": _lfs.get("sha256"),
+                "url": f"{ENDPOINT}/{MODEL}/resolve/{_info.get('sha') or REVISION}/{quote(_name)}",
+            }
+        )
+    return _files
+
+
+class Progress:
+    def __init__(self, _total):
+        self.total = max(1, _total)
+        self.done = 0
+        self.lock = threading.Lock()
+        self.last_growth = time.perf_counter()
+
+    def add(self, _count):
+        with self.lock:
+            self.done += _count
+            self.last_growth = time.perf_counter()
+
+
+class PartFile:
+    def __init__(self, _entry, _root):
+        self.entry = _entry
+        self.final = _root / _entry["name"]
+        self.part = self.final.with_name(self.final.name + ".part")
+        self.state_path = self.final.with_name(self.final.name + ".part.json")
+        self.size = _entry["size"]
+        self.count = max(1, (self.size + CHUNK - 1) // CHUNK)
+        self.lock = threading.Lock()
+        self.done = set()
+        self.final.parent.mkdir(parents=True, exist_ok=True)
+        if self.part.exists() and self.state_path.exists():
+            try:
+                _state = json.loads(self.state_path.read_text(encoding="utf-8"))
+                if _state.get("size") == self.size and _state.get("chunk") == CHUNK:
+                    self.done = set(int(_i) for _i in _state.get("done", []))
+            except (OSError, ValueError):
+                self.done = set()
+        if not self.done or self.part.stat().st_size != self.size:
+            self.done = set()
+            with open(self.part, "wb") as _stream:
+                _stream.truncate(self.size)
+            self.save()
+
+    def bytes_done(self):
+        return sum(self.chunk_length(_i) for _i in self.done)
+
+    def chunk_length(self, _index):
+        return min(CHUNK, self.size - _index * CHUNK)
+
+    def pending(self):
+        return [_i for _i in range(self.count) if _i not in self.done]
+
+    def save(self):
+        _temp = self.state_path.with_name(self.state_path.name + ".tmp")
+        _temp.write_text(json.dumps({"size": self.size, "chunk": CHUNK, "done": sorted(self.done)}), encoding="utf-8")
+        os.replace(_temp, self.state_path)
+
+    def complete(self, _index):
+        with self.lock:
+            self.done.add(_index)
+            self.save()
+
+    def finished(self):
+        return len(self.done) >= self.count
+
+
+def fetch_chunk(_file, _index, _progress, _abort):
+    _start = _index * CHUNK
+    _length = _file.chunk_length(_index)
+    for _attempt in range(5):
+        if _abort.is_set():
+            return False
+        _written = 0
+        try:
+            with http_open(_file.entry["url"], _start, _start + _length - 1) as _response:
+                if _response.status != 206 and _length != _file.size:
+                    raise IOError(f"le serveur ignore les plages (HTTP {_response.status})")
+                with open(_file.part, "r+b") as _stream:
+                    _stream.seek(_start)
+                    while _written < _length:
+                        if _abort.is_set():
+                            return False
+                        _block = _response.read(min(1024 * 1024, _length - _written))
+                        if not _block:
+                            break
+                        _stream.write(_block)
+                        _written += len(_block)
+                        _progress.add(len(_block))
+            if _written == _length:
+                _file.complete(_index)
+                return True
+            raise IOError(f"bloc incomplet ({_written}/{_length} octets)")
+        except Exception as _error:
+            _progress.add(-_written)
+            sys.stderr.write(f"{_file.entry['name']} bloc {_index} tentative {_attempt + 1} : {_error}\n")
+            time.sleep(min(2 ** _attempt, 15))
+    return False
+
+
+def sha256_file(_path, _on_bytes):
+    import hashlib
+
+    _hash = hashlib.sha256()
+    with open(_path, "rb") as _stream:
+        while True:
+            _block = _stream.read(8 * 1024 * 1024)
+            if not _block:
+                break
+            _hash.update(_block)
+            _on_bytes(len(_block))
+    return _hash.hexdigest()
+
+
+def download():
+    import shutil
+    from concurrent.futures import ThreadPoolExecutor
+
+    say("status", "CheckHub", "Vérification de l'accès à Hugging Face")
+    try:
+        _entries = list_files()
+    except Exception as _error:
+        traceback.print_exc()
+        say("error", "HubUnreachable", f"Hugging Face injoignable (réseau, proxy, pare-feu ?) : {_error}", _error)
+        return EXIT_NETWORK
+    if not _entries:
+        say("error", "EmptyFileList", "Liste des fichiers du modèle vide.")
+        return EXIT_NETWORK
+
+    _root = model_dir()
+    _root.mkdir(parents=True, exist_ok=True)
+    _total = sum(_e["size"] for _e in _entries)
+    _todo = [_e for _e in _entries if not ((_root / _e["name"]).exists() and (_root / _e["name"]).stat().st_size == _e["size"])]
+    _files = [PartFile(_e, _root) for _e in _todo]
+    _already = _total - sum(_e["size"] for _e in _todo) + sum(_f.bytes_done() for _f in _files)
+
+    _free = shutil.disk_usage(_root).free
+    _needed = sum(_f.size for _f in _files if not _f.part.exists()) + 256 * 1024**2
+    if _free < _needed:
+        say("error", "DiskSpace", f"Espace disque insuffisant : {_needed / 1024**3:.1f} Go nécessaires, {_free / 1024**3:.1f} Go libres", f"{_needed / 1024**3:.1f}", f"{_free / 1024**3:.1f}")
+        return 1
+    if _already > 0:
+        say("status", "Resume", f"Reprise : {_already / 1024**3:.2f} Go déjà téléchargés", f"{_already / 1024**3:.2f}")
+
+    _progress = Progress(_total)
+    _progress.done = _already
+    _abort = threading.Event()
+    _jobs = [(_f, _i) for _f in sorted(_files, key=lambda _f: -_f.size) for _i in _f.pending()]
+    _results = []
+    _pool = ThreadPoolExecutor(max_workers=WORKERS)
+    for _f, _i in _jobs:
+        _results.append(_pool.submit(fetch_chunk, _f, _i, _progress, _abort))
+
+    _history = [(time.perf_counter(), _progress.done)]
+    while not all(_r.done() for _r in _results):
+        time.sleep(1.0)
+        _now = time.perf_counter()
+        _size = _progress.done
+        _history.append((_now, _size))
+        _history = [_h for _h in _history if _now - _h[0] <= 5.0] or _history[-1:]
+        _span = _history[-1][0] - _history[0][0]
+        _speed = (_history[-1][1] - _history[0][1]) / _span if _span > 0 else 0.0
+        _idle = _now - _progress.last_growth
+        _eta = ""
+        if _speed > 0:
+            _left = (_total - _size) / _speed
+            _eta = f" · reste {int(_left // 60)} min {int(_left % 60):02d} s"
+        _state = f" · aucune donnée depuis {int(_idle)} s" if _idle >= 15 else ""
+        say(
+            "progress",
+            "Progress" + ("Eta" if _eta else "") + ("Idle" if _state else ""),
+            f"{_size / 1024**3:.2f} / {_total / 1024**3:.2f} Go · {_speed / 1024**2:.1f} Mo/s{_eta}{_state}",
+            f"{_size / 1024**3:.2f}",
+            f"{_total / 1024**3:.2f}",
+            f"{_speed / 1024**2:.1f}",
+            int(_left // 60) if _eta else "",
+            f"{int(_left % 60):02d}" if _eta else "",
+            int(_idle),
+            value=min(_size / _progress.total, 0.99),
+        )
+        if _idle >= STALL_SECONDS:
+            _abort.set()
+            say("error", "Stalled", f"Téléchargement bloqué : aucune donnée reçue depuis {STALL_SECONDS} s", STALL_SECONDS)
+            sys.stdout.flush()
+            os._exit(EXIT_STALLED)
+    _pool.shutdown(wait=True)
+    if not all(_r.result() for _r in _results):
+        say("error", "BlocksFailed", "Certains blocs n'ont pas pu être téléchargés (détails dans la console).")
+        return EXIT_NETWORK
+
+    _check_total = max(1, sum(_f.size for _f in _files if _f.entry["sha256"]))
+    _checked = [0]
+
+    def on_bytes(_count):
+        _checked[0] += _count
+        if _checked[0] % (128 * 1024**2) < _count:
+            say("progress", "VerifyPercent", f"Vérification de l'intégrité (sha256) {_checked[0] * 100 // _check_total} %", _checked[0] * 100 // _check_total, value=0.99)
+
+    say("progress", "Verify", "Vérification de l'intégrité (sha256)", value=0.99)
+    for _f in _files:
+        if not _f.finished():
+            say("error", "FileIncomplete", f"Fichier incomplet : {_f.entry['name']}", _f.entry["name"])
+            return EXIT_NETWORK
+        if _f.entry["sha256"] and sha256_file(_f.part, on_bytes) != _f.entry["sha256"]:
+            for _broken in (_f.part, _f.state_path):
+                try:
+                    _broken.unlink()
+                except OSError:
+                    pass
+            say("error", "FileCorrupt", f"Fichier corrompu, il sera retéléchargé : {_f.entry['name']}", _f.entry["name"])
+            return EXIT_CORRUPTED
+        os.replace(_f.part, _f.final)
+        try:
+            _f.state_path.unlink()
+        except OSError:
+            pass
+    say("done", "Downloaded", f"{_total / 1024**3:.2f} Go téléchargés et vérifiés", f"{_total / 1024**3:.2f}", output=str(_root))
+    return 0
+
+
+def phase(_key, _value=0.0, _text="", _id=0, _msg="", *_args):
+    send("phase", id=_id, phase=_key, value=float(_value), text=_text, msg=_msg, args=[str(_a) for _a in _args])
+
+
+def track_phases(_pipe):
+    _encode = _pipe.encode_prompt
+    _prepare_name = "prepare_image_latents" if hasattr(_pipe, "prepare_image_latents") else "prepare_latents"
+    _prepare = getattr(_pipe, _prepare_name)
+    _state = {"id": 0, "encoded": False}
+
+    def encode_prompt(*_a, **_k):
+        if not _state["encoded"]:
+            _state["encoded"] = True
+            phase("prompt", 0.0, "Lecture du prompt", _state["id"], "ReadPrompt")
+        return _encode(*_a, **_k)
+
+    def prepare_image_latents(*_a, **_k):
+        phase("prompt", 0.5, "Analyse de la vue capturée", _state["id"], "ReadView")
+        _result = _prepare(*_a, **_k)
+        phase("denoise", 0.0, "Étape 0 / " + str(_state.get("steps", 4)), _state["id"], "Step", 0, _state.get("steps", 4))
+        return _result
+
+    _pipe.encode_prompt = encode_prompt
+    setattr(_pipe, _prepare_name, prepare_image_latents)
+    return _state
+
+
+def render(_pipe, _job, _tracker):
+    import torch
+    from PIL import Image
+
+    _id = _job.get("id", 0)
+    _tracker["id"] = _id
+    _tracker["encoded"] = False
+    _steps = int(_job.get("steps", 4))
+    _tracker["steps"] = _steps
+    _image = Image.open(_job["input"]).convert("RGB")
+    _width = max(16, int(_job.get("gen_width", 1024)) // 16 * 16)
+    _height = max(16, int(_job.get("gen_height", 1024)) // 16 * 16)
+    _target = (max(16, int(_job.get("out_width", _image.width))), max(16, int(_job.get("out_height", _image.height))))
+    if (_width, _height) != _image.size:
+        _image = _image.resize((_width, _height), Image.LANCZOS)
+
+    _params = inspect.signature(_pipe.__call__).parameters
+    _args = dict(
+        image=_image,
+        prompt=_job["prompt"],
+        generator=torch.Generator("cpu").manual_seed(int(_job.get("seed", 0))),
+    )
+    _args.update(num_inference_steps=_steps, guidance_scale=float(_job.get("guidance", 1.0)))
+    _tracker["steps"] = _steps
+    if "width" in _params and "height" in _params:
+        _args["width"] = _width
+        _args["height"] = _height
+    if "callback_on_step_end" in _params:
+
+        def on_step(_p, _i, _t, _kwargs):
+            if _i + 1 >= _steps:
+                phase("decode", 0.0, "Décodage de l'image", _id, "Decode")
+            else:
+                phase("denoise", (_i + 1) / _steps, f"Étape {_i + 1} / {_steps}", _id, "Step", _i + 1, _steps)
+            return _kwargs
+
+        _args["callback_on_step_end"] = on_step
+
+    phase("prompt", 0.0, f"Préparation {_width} × {_height}", _id, "Prepare", _width, _height)
+    torch.cuda.reset_peak_memory_stats()
+    _start = time.perf_counter()
+    with torch.inference_mode():
+        _result = _pipe(**_args).images[0]
+    _elapsed = time.perf_counter() - _start
+    _peak = torch.cuda.max_memory_allocated() / 1024**3
+
+    _upscaled = ""
+    if _result.size != _target:
+        if _job.get("upscale") == "ai" and _target[0] > _result.width:
+            _result, _upscaled = upscale_ai(_result, _target, _id)
+        else:
+            phase("upscale", 0.0, f"Redimensionnement {_target[0]} × {_target[1]}", _id, "Resize", _target[0], _target[1])
+            _result = _result.resize(_target, Image.LANCZOS)
+            _upscaled = "Lanczos"
+    _result = lens_effects(_result, _job.get("effects") or {})
+    phase("finalize", 0.0, f"Enregistrement {_target[0]} × {_target[1]}", _id, "Save", _target[0], _target[1])
+    _output = Path(_job["output"])
+    _output.parent.mkdir(parents=True, exist_ok=True)
+    from PIL.PngImagePlugin import PngInfo
+
+    _info = PngInfo()
+    _meta = _job.get("meta", "")
+    _description = f"{_job['prompt']}\n{_meta}".strip()
+    _info.add_text("Title", f"Realify {Path(_job['output']).stem}")
+    _info.add_text("Description", _description.encode("latin-1", "replace").decode("latin-1"))
+    _info.add_text("Comment", _description.encode("latin-1", "replace").decode("latin-1"))
+    _info.add_text("Software", "Doris Realify")
+    _info.add_itxt("parameters", _description)
+    _keywords = ["Realify"] + [_k.strip() for _k in (_job.get("keywords") or []) if _k and _k.strip()]
+    _info.add_itxt("XML:com.adobe.xmp", xmp_packet(Path(_job["output"]).stem, _description, _keywords))
+    _info.add_itxt("Realify", json.dumps({_k: _job.get(_k) for _k in ("prompt", "meta", "seed", "fidelity", "gen_width", "gen_height", "out_width", "out_height", "upscale")}, ensure_ascii=False))
+    _result.save(_output, pnginfo=_info)
+    del _result, _image, _args
+    free_memory()
+    say(
+        "done",
+        "DoneUpscaled" if _upscaled else "Done",
+        f"{_target[0]} × {_target[1]} · généré en {_width} × {_height}{' · agrandi ' + _upscaled if _upscaled else ''} · VRAM max {_peak:.1f} Go",
+        _target[0],
+        _target[1],
+        _width,
+        _height,
+        f"{_peak:.1f}",
+        _upscaled or "",
+        id=_id,
+        output=str(_output),
+        seconds=_elapsed,
+    )
+
+
+def lens_effects(_img, _fx):
+    _chroma = int(_fx.get("chroma", 0) or 0)
+    _vignette = int(_fx.get("vignette", 0) or 0)
+    _halo = int(_fx.get("halo", 0) or 0)
+    if not (_chroma or _vignette or _halo):
+        return _img
+    import numpy as np
+    from PIL import Image, ImageFilter
+
+    _img = _img.convert("RGB")
+    _w, _h = _img.size
+    if _chroma:
+        _s = (0.0, 0.0012, 0.003)[min(_chroma, 2)]
+        _channels = []
+        for _channel, _scale in zip(_img.split(), (1 + 2 * _s, 1 + _s, 1.0)):
+            if _scale != 1.0:
+                _a = 1.0 / _scale
+                _channel = _channel.transform((_w, _h), Image.AFFINE, (_a, 0, _w / 2 * (1 - _a), 0, _a, _h / 2 * (1 - _a)), resample=Image.BICUBIC)
+            _channels.append(_channel)
+        _img = Image.merge("RGB", _channels)
+    _px = np.asarray(_img).astype(np.float32) / 255.0
+    if _halo:
+        _strength, _radius = ((0.0, 0.0), (0.3, 0.012), (0.5, 0.022))[min(_halo, 2)]
+        _lum = _px.max(axis=2, keepdims=True)
+        _bright = _px * np.clip((_lum - 0.75) / 0.25, 0.0, 1.0)
+        _glow = Image.fromarray((_bright * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(max(1.0, _radius * max(_w, _h))))
+        _glow = np.asarray(_glow).astype(np.float32) / 255.0 * _strength
+        _px = 1.0 - (1.0 - _px) * (1.0 - _glow)
+    if _vignette:
+        _y, _x = np.ogrid[0:_h, 0:_w]
+        _r = np.sqrt(((_x - _w / 2) / (_w / 2)) ** 2 + ((_y - _h / 2) / (_h / 2)) ** 2) / np.sqrt(2.0)
+        _px = _px * (1.0 - 0.35 * np.clip(_r, 0.0, 1.0) ** 2.2)[..., None]
+    return Image.fromarray((np.clip(_px, 0.0, 1.0) * 255.0 + 0.5).astype(np.uint8))
+
+
+def xmp_packet(_title, _description, _keywords):
+    from xml.sax.saxutils import escape
+
+    _alt = lambda _text: f'<rdf:Alt><rdf:li xml:lang="x-default">{escape(_text)}</rdf:li></rdf:Alt>'
+    _bag = "".join(f"<rdf:li>{escape(_k)}</rdf:li>" for _k in _keywords)
+    return (
+        '<?xpacket begin="\ufeff" id="W5M0MpCehiHzreSzNTczkc9d"?>'
+        '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">'
+        '<rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:exif="http://ns.adobe.com/exif/1.0/" xmlns:xmp="http://ns.adobe.com/xap/1.0/">'
+        f"<dc:title>{_alt(_title)}</dc:title>"
+        f"<dc:description>{_alt(_description)}</dc:description>"
+        f"<exif:UserComment>{_alt(_description)}</exif:UserComment>"
+        f"<dc:subject><rdf:Bag>{_bag}</rdf:Bag></dc:subject>"
+        "<xmp:CreatorTool>Doris Realify</xmp:CreatorTool>"
+        "</rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end=\"w\"?>"
+    )
+
+
+UPSCALER_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth"
+UPSCALER_BYTES = 67040989
+_upscaler = None
+
+
+def upscaler_path():
+    return Path(os.environ.get("REALIFY_UPSCALER", str(model_dir().parent / "upscaler" / "RealESRGAN_x4plus.pth")))
+
+
+def ensure_upscaler(_id):
+    _path = upscaler_path()
+    if _path.exists() and _path.stat().st_size == UPSCALER_BYTES:
+        return _path
+    _path.parent.mkdir(parents=True, exist_ok=True)
+    _part = _path.with_name(_path.name + ".part")
+    phase("upscale", 0.0, "Téléchargement de l'agrandisseur IA (67 Mo, une seule fois)", _id, "UpscalerDownload")
+    _done = 0
+    with http_open(UPSCALER_URL, _timeout=60) as _response, open(_part, "wb") as _stream:
+        while True:
+            _block = _response.read(1024 * 1024)
+            if not _block:
+                break
+            _stream.write(_block)
+            _done += len(_block)
+            phase("upscale", 0.0, f"Téléchargement de l'agrandisseur IA {_done * 100 // UPSCALER_BYTES} %", _id, "UpscalerDownloadPercent", _done * 100 // UPSCALER_BYTES)
+    if _done != UPSCALER_BYTES:
+        _part.unlink()
+        raise IOError(f"agrandisseur incomplet ({_done} / {UPSCALER_BYTES} octets)")
+    os.replace(_part, _path)
+    return _path
+
+
+def load_upscaler(_id):
+    global _upscaler
+    if _upscaler is None:
+        import torch
+        from spandrel import ModelLoader
+
+        _descriptor = ModelLoader().load_from_file(str(ensure_upscaler(_id)))
+        _descriptor.cuda().eval()
+        _half = bool(getattr(_descriptor, "supports_half", False))
+        if _half:
+            _descriptor.half()
+        _upscaler = (_descriptor, torch.float16 if _half else torch.float32)
+    return _upscaler
+
+
+def upscale_ai(_image, _target, _id):
+    from PIL import Image
+
+    try:
+        import numpy
+        import torch
+
+        _model, _dtype = load_upscaler(_id)
+        _scale = int(_model.scale)
+        _src = torch.from_numpy(numpy.asarray(_image).copy()).permute(2, 0, 1).float().div(255.0).unsqueeze(0)
+        _h, _w = _src.shape[2], _src.shape[3]
+        _out = torch.zeros(1, 3, _h * _scale, _w * _scale)
+        _tile, _pad = 384, 16
+        _tiles = [(_y, _x) for _y in range(0, _h, _tile) for _x in range(0, _w, _tile)]
+        for _n, (_y, _x) in enumerate(_tiles):
+            _y0, _x0 = max(0, _y - _pad), max(0, _x - _pad)
+            _y1, _x1 = min(_h, _y + _tile + _pad), min(_w, _x + _tile + _pad)
+            _ty, _tx = min(_h, _y + _tile), min(_w, _x + _tile)
+            with torch.inference_mode():
+                _res = _model(_src[:, :, _y0:_y1, _x0:_x1].to("cuda", _dtype)).float().cpu()
+            _oy, _ox = (_y - _y0) * _scale, (_x - _x0) * _scale
+            _out[:, :, _y * _scale : _ty * _scale, _x * _scale : _tx * _scale] = _res[
+                :, :, _oy : _oy + (_ty - _y) * _scale, _ox : _ox + (_tx - _x) * _scale
+            ]
+            phase("upscale", (_n + 1) / len(_tiles), f"Agrandissement IA · zone {_n + 1} / {len(_tiles)}", _id, "UpscaleTile", _n + 1, len(_tiles))
+        _array = _out.clamp(0, 1).mul(255).round().byte()[0].permute(1, 2, 0).numpy()
+        del _out, _src
+        free_memory()
+        _big = Image.fromarray(_array)
+        if _big.size != _target:
+            _big = _big.resize(_target, Image.LANCZOS)
+        return _big, f"Real-ESRGAN ×{_scale}"
+    except Exception as _error:
+        traceback.print_exc()
+        sys.stderr.write(f"Agrandissement IA indisponible, repli sur Lanczos : {_error}\n")
+        phase("upscale", 0.5, "Agrandissement IA indisponible : redimensionnement classique", _id, "UpscaleFallback")
+        return _image.resize(_target, Image.LANCZOS), "Lanczos (IA indisponible)"
+
+
+COMPONENT_LABELS = {
+    "text_encoder": "encodeur de texte",
+    "transformer": "générateur d'image",
+    "vae": "décodeur d'image",
+    "tokenizer": "vocabulaire",
+    "scheduler": "planificateur",
+}
+
+
+def track_loading():
+    try:
+        from diffusers.pipelines import pipeline_utils
+    except Exception:
+        return lambda: None
+    _root = model_dir()
+    _sizes = {}
+    for _folder in _root.iterdir():
+        if _folder.is_dir():
+            _sizes[_folder.name] = sum(_f.stat().st_size for _f in _folder.rglob("*") if _f.is_file()) + 1
+    _total = sum(_sizes.values()) or 1
+    _loaded = [0]
+    _original = pipeline_utils.load_sub_model
+
+    def load_sub_model(*_a, **_k):
+        _name = _k.get("name", "")
+        _label = COMPONENT_LABELS.get(_name, _name)
+        phase("load", 0.9 * _loaded[0] / _total, f"Chargement : {_label}", 0, "Loading", _label)
+        _result = _original(*_a, **_k)
+        _loaded[0] += _sizes.get(_name, 1)
+        phase("load", 0.9 * _loaded[0] / _total, f"Chargé : {_label}", 0, "Loaded", _label)
+        return _result
+
+    pipeline_utils.load_sub_model = load_sub_model
+
+    def restore():
+        pipeline_utils.load_sub_model = _original
+
+    return restore
+
+
+def load_stack():
+    try:
+        import torch
+
+        if torch.version.cuda is None:
+            raise ImportError(f"PyTorch installé sans CUDA ({torch.__version__})")
+        import sdnq
+        from diffusers import Flux2KleinPipeline
+
+        return torch, Flux2KleinPipeline
+    except Exception as _error:
+        traceback.print_exc()
+        say("fatal", "EnvIncomplete", f"Environnement Python incomplet ({_error}). Relancez l'installation.", _error)
+        sys.stdout.flush()
+        os._exit(EXIT_BROKEN_ENV)
+
+
+def check():
+    _torch, _ = load_stack()
+    if not _torch.cuda.is_available():
+        say("error", "NoGpuCuda", "PyTorch CUDA installé mais aucun GPU détecté. Vérifiez le pilote NVIDIA.")
+        return 1
+    send("done", text=f"torch {_torch.__version__} · CUDA {_torch.version.cuda} · {_torch.cuda.get_device_name(0)}")
+    return 0
+
+
+def load_pipeline(torch):
+    from diffusers import Flux2KleinPipeline
+
+    return Flux2KleinPipeline.from_pretrained(str(model_dir()), torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)
+
+
+def serve():
+    torch, _ = load_stack()
+
+    if not torch.cuda.is_available():
+        say("fatal", "NoGpu", "Aucun GPU CUDA détecté. Vérifiez le pilote NVIDIA.")
+        return 1
+    _vram = torch.cuda.get_device_properties(0).total_memory / 1024**3
+    phase("load", 0.0, "Lecture des fichiers du modèle", 0, "ReadModelFiles")
+    _restore = track_loading()
+    try:
+        _pipe = load_pipeline(torch)
+    finally:
+        _restore()
+    phase("load", 0.9, "Placement sur la carte graphique", 0, "PlaceOnGpu")
+    _matmul = False
+    try:
+        from sdnq.common import use_torch_compile
+        from sdnq.loader import apply_sdnq_options_to_model
+
+        if use_torch_compile:
+            _pipe.transformer = apply_sdnq_options_to_model(_pipe.transformer, use_quantized_matmul=True)
+            _pipe.text_encoder = apply_sdnq_options_to_model(_pipe.text_encoder, use_quantized_matmul=True)
+            _matmul = True
+    except Exception:
+        traceback.print_exc()
+    weights = sum(f.stat().st_size for f in Path(model_dir()).rglob("*.safetensors")) / 1024**3
+    if _vram >= 10 and weights <= _vram - 1.5:
+        _pipe.to("cuda")
+    else:
+        _pipe.enable_model_cpu_offload()
+    _pipe.set_progress_bar_config(disable=True)
+    _tracker = track_phases(_pipe)
+    free_memory()
+    say("ready", "Ready", f"{torch.cuda.get_device_name(0)} {_vram:.0f} Go{' · INT8' if _matmul else ''}", torch.cuda.get_device_name(0), f"{_vram:.0f}", " · INT8" if _matmul else "")
+
+    for _line in sys.stdin:
+        _line = _line.strip()
+        if not _line:
+            continue
+        try:
+            _job = json.loads(_line)
+        except ValueError:
+            continue
+        try:
+            render(_pipe, _job, _tracker)
+        except Exception as _error:
+            traceback.print_exc()
+            free_memory()
+            send("error", id=_job.get("id", 0), text=str(_error))
+    return 0
+
+
+def main():
+    sys.stdin.reconfigure(encoding="utf-8")
+    sys.stdout.reconfigure(encoding="utf-8")
+    _mode = sys.argv[1] if len(sys.argv) > 1 else "serve"
+    _parent = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+    watch_parent(_parent)
+    try:
+        if _mode == "download":
+            return download()
+        if _mode == "check":
+            return check()
+        return serve()
+    except Exception as _error:
+        traceback.print_exc()
+        send("fatal", text=str(_error))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,23 @@
+{
+    "name": "Doris.Realify.RTE",
+    "rootNamespace": "Doris.Realify.RTE",
+    "references": [
+        "Doris.Realify",
+        "Battlehub.RTEditor",
+        "Unity.TextMeshPro",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "DORIS_REALIFY",
+        "DORIS_BATTLEHUB",
+        "UNITY_EDITOR || DEVELOPMENT_BUILD || DORIS_REALIFY_RELEASE"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
