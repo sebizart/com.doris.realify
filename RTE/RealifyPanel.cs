@@ -338,7 +338,7 @@ namespace Doris.Realify.RTE
             help.GetComponentInChildren<TMP_Text>().fontSize = UiKit.SmallFont;
             UiKit.Layout(help, -1f, 0f, 22f);
             TMP_InputField details = null;
-            details = MultiLine(hints, _s.details, v => _s.details = v.Trim(), T("Details_Placeholder", "ex. : le texte sur la coque est « SMIEC 01 », la lumière à droite est un projecteur orange"));
+            details = MultiLine(hints, _s.details, v => _s.details = v.Trim(), T("Details_Placeholder", "ex. : la coque est bleu marine, la lumière à droite est un projecteur orange"));
             UiKit.Layout(details, 58f);
             var box = UiKit.Column(hints, "DetailsHelp", 8, 3f);
             box.gameObject.AddComponent<Image>().color = UiKit.Control;

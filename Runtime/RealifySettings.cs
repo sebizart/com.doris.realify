@@ -197,6 +197,8 @@ namespace Doris.Realify
             {
                 int f = Mathf.Clamp(fidelity, 0, FidelityPrompts.Length - 1);
                 var optics = Optics();
+                if (HasTextEdit)
+                    return EditPrompt(optics);
                 var sb = new StringBuilder();
                 sb.Append(Keep(FidelityPrompts[f])).Append(' ');
                 if (water == RealifyWaterState.Underwater)
@@ -252,6 +254,26 @@ namespace Doris.Realify
         public string RunPrompt => advanced ? FinalPrompt : WithDetails(SimplePrompt);
 
         bool HasDetails => !string.IsNullOrWhiteSpace(details);
+
+        const string TextEditPattern = @"(?i)\b(?:replace|remplace\w*|change\w*|modifi\w*)\b[^""«“]{0,80}[""«“][^""»”]+[""»”][^""«“]{0,80}?\b(?:with|by|par|to|into|en|pour)\b\s*[""«“]";
+
+        bool HasTextEdit => HasDetails && System.Text.RegularExpressions.Regex.IsMatch(details, TextEditPattern);
+
+        string EditPrompt(string optics)
+        {
+            var sb = new StringBuilder();
+            sb.Append("Edit this image: change only the text as requested; the new lettering uses the same font style, size, color, alignment and position on the same surface as the old text, sharp and legible. ");
+            sb.Append("Everything else stays the same scene, framing, objects and colors, turned into a real photograph");
+            if (water == RealifyWaterState.Underwater)
+                return sb.Append(" taken underwater, shot at ").Append(optics).Append('.').ToString();
+            sb.Append(", shot at ").Append(optics).Append(". ");
+            sb.Append("Lighting: ").Append(TimePrompts[Mathf.Clamp(timeOfDay, 0, TimePrompts.Length - 1)]);
+            sb.Append("; weather: ").Append(WeatherPrompts[Mathf.Clamp(weather, 0, WeatherPrompts.Length - 1)]);
+            var seaText = SeaPrompts[Mathf.Clamp(sea, 0, SeaPrompts.Length - 1)];
+            if (seaText.Length > 0)
+                sb.Append("; ").Append(seaText);
+            return sb.Append('.').ToString();
+        }
 
         string Keep(string rule) => HasDetails ? rule.TrimEnd('.', ' ') + ", apart from the requested changes." : rule;
 

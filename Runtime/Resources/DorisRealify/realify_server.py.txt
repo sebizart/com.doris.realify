@@ -472,7 +472,7 @@ def text_boxes(_source):
 def replaced_texts(_prompt):
     import re
 
-    _open, _close = "\"«“'", "\"»”'"
+    _open, _close = "\"«“", "\"»”"
     _pattern = (
         r"(?i)\b(?:replace|remplace\w*|change\w*|modifi\w*)\b[^" + _open + r"]{0,80}[" + _open + r"]\s*([^" + _close + r"]+?)\s*[" + _close + r"]"
         r"[^" + _open + r"]{0,80}?\b(?:with|by|par|to|into|en|pour)\b\s*[" + _open + r"]"
@@ -527,7 +527,6 @@ def preserve_text(_result, _source, _id, _olds=()):
     _sx, _sy = _w / _source.width, _h / _source.height
     _out = np.asarray(_result.convert("RGB")).astype(np.float32)
     _src = np.asarray(_source.convert("RGB").resize((_w, _h), Image.LANCZOS)).astype(np.float32)
-    _luma = np.array([0.299, 0.587, 0.114], dtype=np.float32)
     for _quad, _text in _boxes:
         _pts = [(_x * _sx, _y * _sy) for _x, _y in _quad]
         _xs, _ys = [_p[0] for _p in _pts], [_p[1] for _p in _pts]
@@ -537,20 +536,14 @@ def preserve_text(_result, _source, _id, _olds=()):
         _x1, _y1 = min(_w, int(max(_xs) + 2 * _pad) + 1), min(_h, int(max(_ys) + 2 * _pad) + 1)
         if _x1 - _x0 < 4 or _y1 - _y0 < 4:
             continue
-        _radius = max(1.5, 0.6 * _height)
         _ai = _out[_y0:_y1, _x0:_x1]
         _sr = _src[_y0:_y1, _x0:_x1]
 
-        def blur(_a):
-            _img = Image.fromarray(np.clip(_a, 0, 255).astype(np.uint8))
-            return np.asarray(_img.filter(ImageFilter.GaussianBlur(_radius))).astype(np.float32)
-
-        _ai_low, _sr_low = blur(_ai), blur(_sr)
-        _ratio = float(np.clip((_ai_low @ _luma).mean() / max(1.0, (_sr_low @ _luma).mean()), 0.35, 1.6))
-        _merged = _ai_low + (_sr - _sr_low) * _ratio
+        _gain = np.clip(_ai.reshape(-1, 3).mean(0) / np.maximum(1.0, _sr.reshape(-1, 3).mean(0)), 0.35, 1.8)
+        _merged = _sr * _gain
         _mask = Image.new("L", (_x1 - _x0, _y1 - _y0), 0)
         ImageDraw.Draw(_mask).polygon([(_x - _x0, _y - _y0) for _x, _y in _pts], fill=255)
-        _mask = _mask.filter(ImageFilter.MaxFilter(max(3, int(_pad) * 2 + 1))).filter(ImageFilter.GaussianBlur(_pad * 0.6))
+        _mask = _mask.filter(ImageFilter.MaxFilter(max(3, int(_pad * 1.5) * 2 + 1))).filter(ImageFilter.GaussianBlur(_pad * 0.4))
         _alpha = (np.asarray(_mask).astype(np.float32) / 255.0)[:, :, None]
         _out[_y0:_y1, _x0:_x1] = _ai * (1.0 - _alpha) + _merged * _alpha
     print(f"[Realify] textes préservés : {len(_boxes)} · " + " | ".join(_t for _, _t in _boxes), file=sys.stderr)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.1
+- Remplacement de texte : quand les Indications demandent de remplacer un texte, le prompt passe en mode édition (le remplacement devient l'instruction principale, les consignes « lettres et marquages exacts » sont retirées).
+- Textes préservés : plus de lettres dédoublées, la zone recopiée ne garde de l'image IA que sa teinte et sa luminosité.
+
 ## 0.13.0
 - Bouton « ? » à côté des Indications : exemples à ajouter d'un clic (changer un texte, une couleur, préciser une lumière, un matériau, ajouter un détail) et règles d'écriture.
 - Indications : les changements demandés (remplacer un texte, changer une couleur…) ne sont plus contredits par les consignes fixes du prompt, qui gardent tout le reste « à l'exception des changements demandés ».
