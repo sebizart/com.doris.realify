@@ -29,6 +29,7 @@ namespace Doris.Realify
             var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(size.x, size.y, GraphicsFormat.R8G8B8A8_SRGB, 24));
             var savedActive = RenderTexture.active;
             var disabled = new List<object>();
+            var hidden = RealifyExclusions.Hide();
             try
             {
                 go.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
@@ -66,6 +67,7 @@ namespace Doris.Realify
             {
                 foreach (var feature in disabled)
                     SetActive(feature, true);
+                RealifyExclusions.Restore(hidden);
                 RenderTexture.active = savedActive;
                 RenderTexture.ReleaseTemporary(rt);
                 Object.DestroyImmediate(go);

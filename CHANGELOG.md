@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.0
+- Composant « Realify Exclusions » (Add Component › Doris › Realify Exclusions) : les GameObjects de sa liste, enfants compris, sont masqués pendant la capture du rendu IA et réaffichés juste après.
+- File de rendus : « Nombre d'images » 1, 2, 4 ou 8. Une seule capture de la vue, un seed par image (tirés au hasard, ou qui se suivent avec un seed fixe). Le modèle reste chargé entre les images.
+- Pendant la file : « Image n / N », temps restant pour toute la file, « Arrêter après celle-ci » et « Annuler ».
+- Après la file : vignettes ; un clic affiche l'image, un clic sur la vignette sélectionnée l'ouvre (comme l'aperçu « Après »), un double-clic reprend son seed.
+
 ## 0.13.1
 - Remplacement de texte : quand les Indications demandent de remplacer un texte, le prompt passe en mode édition (le remplacement devient l'instruction principale, les consignes « lettres et marquages exacts » sont retirées).
 - Textes préservés : plus de lettres dédoublées, la zone recopiée ne garde de l'image IA que sa teinte et sa luminosité.

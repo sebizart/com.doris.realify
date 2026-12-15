@@ -66,6 +66,20 @@ namespace Doris.Realify.RTE
         TMP_Text _runElapsed;
         TMP_Text _runRemaining;
         TMP_Text _runHint;
+        TMP_Text _batchNote;
+        Button _stopAfterButton;
+        Toggle _randomToggle;
+        HorizontalLayoutGroup _thumbRow;
+        readonly List<(Image frame, Texture2D tex, string path, int seed)> _thumbs = new List<(Image, Texture2D, string, int)>();
+        int _batchIndex;
+        int _batchCount = 1;
+        bool _stopAfter;
+        DateTime _batchStarted;
+        float _batchWall;
+        int _lastThumbClick = -1;
+        float _lastThumbTime;
+        int _thumbOpen;
+        TMP_Text _thumbHint;
         readonly List<Image> _stepDots = new List<Image>();
         readonly List<TMP_Text> _stepLabels = new List<TMP_Text>();
         readonly List<RealifyPhase> _phaseBuffer = new List<RealifyPhase>();
@@ -125,6 +139,7 @@ namespace Doris.Realify.RTE
                 Destroy(_beforeTex);
             if (_afterTex != null)
                 Destroy(_afterTex);
+            ClearThumbs();
         }
 
         void Update()
@@ -393,6 +408,7 @@ namespace Doris.Realify.RTE
             _seed.characterLimit = 6;
             UiKit.Layout(_seed, -1f, 0f, 80f);
             var random = UiKit.Toggle(seedRow.transform, T("Opt_Random", "Aléatoire"), _s.randomSeed, v => _s.randomSeed = v);
+            _randomToggle = random;
             UiKit.Layout(random, -1f, 1f);
 
             UiKit.Toggle(options, T("Opt_OpenWhenDone", "Ouvrir l'image à la fin"), _s.openWhenDone, v => _s.openWhenDone = v);
@@ -447,7 +463,16 @@ namespace Doris.Realify.RTE
                 _models.EnsureCatalog();
 
             var run = Section(m, false);
-            _runIdle = UiKit.Column(run, "Idle", 0, 0f).gameObject;
+            _runIdle = UiKit.Column(run, "Idle", 0, 6f).gameObject;
+            Choice(_runIdle.transform, T("Opt_Batch", "Nombre d'images"), Array.ConvertAll(RealifySettings.BatchCounts, c => c.ToString()), _s.batch, i =>
+            {
+                _s.batch = i;
+                _batchNote.gameObject.SetActive(i > 0);
+                RefreshModels();
+            }, 0);
+            _batchNote = UiKit.Label(_runIdle.transform, T("Batch_Note", "Une seule capture de la vue, un seed différent par image."), UiKit.SmallFont, UiKit.Muted);
+            UiKit.Layout(_batchNote, 16f);
+            _batchNote.gameObject.SetActive(_s.batch > 0);
             _generateButton = UiKit.Button(_runIdle.transform, T("Btn_Generate", "Générer"), Generate, UiKit.Accent, 30f);
 
             _runBusy = UiKit.Column(run, "Running", 0, 6f).gameObject;
@@ -483,10 +508,27 @@ namespace Doris.Realify.RTE
                 _stepLabels.Add(stepLabel);
             }
             _runHint = UiKit.Label(_runBusy.transform, "", UiKit.SmallFont, UiKit.Muted);
-            UiKit.Button(_runBusy.transform, T("Btn_Cancel", "Annuler"), () => _cts?.Cancel(), UiKit.Control, 26f);
+            var cancelRow = UiKit.Row(_runBusy.transform, "CancelRow", 6f, 26f);
+            cancelRow.childForceExpandWidth = true;
+            _stopAfterButton = UiKit.Button(cancelRow.transform, T("Btn_StopAfter", "Arrêter après celle-ci"), () =>
+            {
+                _stopAfter = true;
+                _stopAfterButton.interactable = false;
+                UiKit.SetButtonText(_stopAfterButton, T("Btn_StopAfterSet", "Arrêt après cette image"));
+            }, UiKit.Control, 26f);
+            UiKit.Layout(_stopAfterButton, -1f, 1f);
+            var cancel = UiKit.Button(cancelRow.transform, T("Btn_Cancel", "Annuler"), () => _cts?.Cancel(), UiKit.Control, 26f);
+            UiKit.Layout(cancel, -1f, 1f);
             _runBusy.SetActive(false);
 
             _resultGroup = UiKit.Column(run, "Result", 0, 6f).gameObject;
+            _thumbRow = UiKit.Row(_resultGroup.transform, "Thumbs", 5f, 60f);
+            _thumbRow.childForceExpandWidth = true;
+            _thumbRow.gameObject.SetActive(false);
+            _thumbHint = UiKit.Label(_resultGroup.transform, T("Thumb_Hint", "Clic : afficher l'image, clic sur la vignette sélectionnée : l'ouvrir. Double-clic : reprendre son seed."), UiKit.SmallFont, UiKit.Muted);
+            _thumbHint.textWrappingMode = TextWrappingModes.Normal;
+            UiKit.Layout(_thumbHint, 30f);
+            _thumbHint.gameObject.SetActive(false);
             _resultText = UiKit.Label(_resultGroup.transform, "", UiKit.SmallFont);
             UiKit.Layout(_resultText, 32f);
             var buttons = UiKit.Row(_resultGroup.transform, "ResultButtons", 6f, 24f);
@@ -586,7 +628,11 @@ namespace Doris.Realify.RTE
             var m = _s.advanced ? RealifyModels.Get(_s.model) : RealifyModels.Flux;
             bool installed = m.BuiltIn ? _installed : m.Installed && RealifyEnvironment.HasPackages;
             if (_generateButton != null)
-                UiKit.SetButtonText(_generateButton, installed ? T("Btn_Generate", "Générer") : F("Btn_Download", "Télécharger {0} ({1})", m.Label, m.SizeLabel));
+            {
+                int count = RealifySettings.BatchCounts[_s.batch];
+                UiKit.SetButtonText(_generateButton, !installed ? F("Btn_Download", "Télécharger {0} ({1})", m.Label, m.SizeLabel)
+                    : count > 1 ? F("Btn_GenerateMany", "Générer {0} images", count) : T("Btn_Generate", "Générer"));
+            }
         }
 
         static void Choice(Transform parent, string label, IList<string> options, int selected, Action<int> onChange, int perRow)
@@ -735,7 +781,6 @@ namespace Doris.Realify.RTE
             var stamp = started.ToString("yyyyMMdd_HHmmss");
             var folder = _s.ResolvedOutputFolder;
             var source = Path.Combine(RealifyEnvironment.CaptureFolder, $"capture_{stamp}.png");
-            var output = Path.Combine(folder, $"Realify_{stamp}_seed{_s.seed}.png");
             try
             {
                 var tex = ViewCapture.Capture(cam, ExcludedLayers(), _s.CaptureFov);
@@ -752,86 +797,241 @@ namespace Doris.Realify.RTE
                 return;
             }
 
+            int count = RealifySettings.BatchCounts[_s.batch];
+            var seeds = new List<int> { _s.seed };
+            while (seeds.Count < count)
+            {
+                int next = _s.randomSeed ? UnityEngine.Random.Range(0, 1000000) : (_s.seed + seeds.Count) % 1000000;
+                if (!seeds.Contains(next))
+                    seeds.Add(next);
+            }
+
             _generating = true;
+            _stopAfter = false;
             _cts = new CancellationTokenSource();
             _runIdle.SetActive(false);
             _resultGroup.SetActive(false);
             _runBusy.SetActive(true);
+            _stopAfterButton.gameObject.SetActive(count > 1);
+            _stopAfterButton.interactable = true;
+            UiKit.SetButtonText(_stopAfterButton, T("Btn_StopAfter", "Arrêter après celle-ci"));
             _runFill.anchorMax = new Vector2(0f, 1f);
             _runPercent.text = "0 %";
+            ClearThumbs();
+            _batchCount = count;
+            _batchIndex = 0;
+            _batchStarted = started;
+            _batchWall = 0f;
             var view = new Vector2Int(_beforeTex.width, _beforeTex.height);
             var generation = RealifySettings.GenerationSize(view);
             var target = _s.OutputSize(view);
-            bool loaded = _server.IsReadyFor(model);
-            _timeline = new RealifyTimeline(model, loaded, target, target != generation, _s.AiUpscale && target.x > generation.x, started);
-            if (loaded)
-                _timeline.Enter("prompt", DateTime.Now, 0f, T("Phase_SendView", "Envoi de la vue au modèle"));
-            else if (_server.IsRunning && _server.IsLoaded(model))
-                _timeline.Enter("load", DateTime.Now, 0f, T("Phase_AlreadyLoading", "Déjà en cours"));
-            RefreshRun();
-
             int fid = _s.advanced ? _s.fidelity : 2;
-            var meta = string.Join(" | ",
-                F("Meta_Model", "Modèle : {0}", model.Label),
-                F("Meta_Time", "Moment : {0}", RealifySettings.TimeLabels[_s.timeOfDay]),
-                F("Meta_Weather", "Météo : {0}", RealifySettings.WeatherLabels[_s.weather]),
-                F("Meta_Sea", "Mer : {0}", RealifySettings.SeaLabels[_s.sea]),
-                F("Meta_Water", "Eau : {0}", RealifyWater.Label(_s.water)),
-                _s.ShotLabel(fid),
-                _s.EffectsLabel,
-                F("Meta_Fidelity", "Fidélité : {0}", RealifySettings.FidelityLabels[fid]),
-                F("Meta_Seed", "Seed : {0}", _s.seed),
-                F("Meta_View", "Vue : {0} × {1}", view.x, view.y),
-                F("Meta_Output", "Sortie : {0} × {1}", target.x, target.y));
-            var keywords = new List<string> { model.Label, RealifySettings.TimeLabels[_s.timeOfDay], RealifySettings.WeatherLabels[_s.weather], RealifySettings.SeaLabels[_s.sea], RealifyWater.Label(_s.water) };
-            keywords.AddRange(_s.ShotKeywords(fid));
-            var result = await _server.RenderAsync(model, meta, keywords.ToArray(), source, output, prompt, _s.seed, _s.advanced ? _s.fidelity : 2, generation, target, _s.AiUpscale, _s.Effects, _cts.Token);
-            RealifyEnvironment.TryDelete(source);
-            if (this == null)
-                return;
-            _generating = false;
-            if (result.success)
+            RealifyResult result = null;
+            int done = 0;
+            float seconds = 0f;
+            string lastInfo = "";
+            bool shown = true;
+
+            for (int i = 0; i < count; i++)
             {
+                if (i > 0 && _stopAfter)
+                    break;
+                _batchIndex = i;
+                int seed = seeds[i];
+                var output = Path.Combine(folder, $"Realify_{stamp}_seed{seed}.png");
+                bool loaded = _server.IsReadyFor(model);
+                _timeline = new RealifyTimeline(model, loaded, target, target != generation, _s.AiUpscale && target.x > generation.x, DateTime.Now);
+                if (loaded)
+                    _timeline.Enter("prompt", DateTime.Now, 0f, T("Phase_SendView", "Envoi de la vue au modèle"));
+                else if (_server.IsRunning && _server.IsLoaded(model))
+                    _timeline.Enter("load", DateTime.Now, 0f, T("Phase_AlreadyLoading", "Déjà en cours"));
+                RefreshRun();
+
+                var meta = string.Join(" | ",
+                    F("Meta_Model", "Modèle : {0}", model.Label),
+                    F("Meta_Time", "Moment : {0}", RealifySettings.TimeLabels[_s.timeOfDay]),
+                    F("Meta_Weather", "Météo : {0}", RealifySettings.WeatherLabels[_s.weather]),
+                    F("Meta_Sea", "Mer : {0}", RealifySettings.SeaLabels[_s.sea]),
+                    F("Meta_Water", "Eau : {0}", RealifyWater.Label(_s.water)),
+                    _s.ShotLabel(fid),
+                    _s.EffectsLabel,
+                    F("Meta_Fidelity", "Fidélité : {0}", RealifySettings.FidelityLabels[fid]),
+                    F("Meta_Seed", "Seed : {0}", seed),
+                    F("Meta_View", "Vue : {0} × {1}", view.x, view.y),
+                    F("Meta_Output", "Sortie : {0} × {1}", target.x, target.y));
+                var keywords = new List<string> { model.Label, RealifySettings.TimeLabels[_s.timeOfDay], RealifySettings.WeatherLabels[_s.weather], RealifySettings.SeaLabels[_s.sea], RealifyWater.Label(_s.water) };
+                keywords.AddRange(_s.ShotKeywords(fid));
+                result = await _server.RenderAsync(model, meta, keywords.ToArray(), source, output, prompt, seed, fid, generation, target, _s.AiUpscale, _s.Effects, _cts.Token);
+                if (this == null)
+                    return;
+                if (!result.success)
+                    break;
+                if (!File.Exists(result.outputPath))
+                {
+                    Debug.LogError($"[Realify] Rendu terminé mais image introuvable : {result.outputPath}");
+                    result = new RealifyResult { error = F("Result_ImageMissing", "Image introuvable : {0}", result.outputPath) };
+                    break;
+                }
                 _timeline?.Complete(DateTime.Now);
                 if (!model.Tested)
                 {
                     RealifyModels.MarkTested(model);
                     _models?.Refresh();
                 }
+                done++;
+                seconds += result.seconds;
+                lastInfo = result.info;
+                _batchWall = (float)(DateTime.Now - _batchStarted).TotalSeconds;
+                _lastOutput = result.outputPath;
+                shown = LoadAfter(result.outputPath);
+                if (count > 1)
+                    AddThumb(result.outputPath, seed);
+                Debug.Log($"[Realify] Image générée en {FormatSeconds(result.seconds)} : {result.outputPath}");
             }
+
+            RealifyEnvironment.TryDelete(source);
+            _generating = false;
             _timeline = null;
             _cts.Dispose();
             _cts = null;
+            _batchCount = 1;
+            _batchIndex = 0;
             _runBusy.SetActive(false);
             _runIdle.SetActive(true);
+            _thumbRow.gameObject.SetActive(_thumbs.Count > 1);
+            _thumbHint.gameObject.SetActive(_thumbs.Count > 1);
+            SelectThumb(_thumbs.Count - 1);
 
-            if (result.success && !File.Exists(result.outputPath))
+            if (result != null && result.success && count == 1)
             {
-                Debug.LogError($"[Realify] Rendu terminé mais image introuvable : {result.outputPath}");
-                ShowResult(F("Result_ImageMissing", "Image introuvable : {0}", result.outputPath), UiKit.Error, false);
-            }
-            else if (result.success)
-            {
-                _lastOutput = result.outputPath;
-                bool shown = LoadAfter(result.outputPath);
-                Debug.Log($"[Realify] Image générée en {FormatSeconds(result.seconds)} : {result.outputPath}");
                 ShowResult(F("Result_Done", "Terminé en {0} : {1}", FormatSeconds(result.seconds), Path.GetFileName(result.outputPath)) + "\n" + result.info + (shown ? "" : " · " + T("Result_NoPreview", "aperçu impossible")), UiKit.Success, true);
                 if (_s.openWhenDone)
                     OpenPath(result.outputPath);
             }
-            else if (result.cancelled)
+            else if (result != null && result.success)
             {
-                ShowResult(T("Result_Cancelled", "Génération annulée (le modèle sera rechargé au prochain rendu)."), UiKit.Muted, false);
+                var text = done < count
+                    ? F("Result_DonePartial", "{0} images sur {1} terminées en {2} (file arrêtée)", done, count, FormatSeconds((float)(DateTime.Now - started).TotalSeconds))
+                    : F("Result_DoneMany", "{0} images terminées en {1}", done, FormatSeconds((float)(DateTime.Now - started).TotalSeconds));
+                ShowResult(text + "\n" + lastInfo, UiKit.Success, true);
+                if (_s.openWhenDone)
+                    OpenPath(Path.GetDirectoryName(_lastOutput));
+            }
+            else if (result != null && result.cancelled)
+            {
+                ShowResult(done > 0
+                    ? F("Result_CancelledMany", "File annulée après {0} image(s) (le modèle sera rechargé au prochain rendu).", done)
+                    : T("Result_Cancelled", "Génération annulée (le modèle sera rechargé au prochain rendu)."), UiKit.Muted, done > 0);
             }
             else
             {
-                ShowResult((result.error ?? T("Result_UnknownError", "Erreur inconnue")) + " " + T("Result_SeeConsole", "(détails dans la console)"), UiKit.Error, false);
+                var error = (result?.error ?? T("Result_UnknownError", "Erreur inconnue")) + " " + T("Result_SeeConsole", "(détails dans la console)");
+                ShowResult(done > 0 ? F("Result_ErrorAfter", "{0} image(s) terminée(s), puis : {1}", done, error) : error, UiKit.Error, done > 0);
                 if (_server.EnvironmentBroken)
                 {
                     _server.EnvironmentBroken = false;
                     RefreshEnvironment();
                 }
             }
+        }
+
+        void ClearThumbs()
+        {
+            foreach (var thumb in _thumbs)
+            {
+                if (thumb.tex != null)
+                    Destroy(thumb.tex);
+                if (thumb.frame != null)
+                    Destroy(thumb.frame.transform.parent.gameObject);
+            }
+            _thumbs.Clear();
+            _lastThumbClick = -1;
+            if (_thumbRow != null)
+                _thumbRow.gameObject.SetActive(false);
+            if (_thumbHint != null)
+                _thumbHint.gameObject.SetActive(false);
+        }
+
+        void AddThumb(string path, int seed)
+        {
+            if (_afterTex == null || _thumbRow == null)
+                return;
+            int h = 64;
+            int w = Mathf.Max(1, Mathf.RoundToInt(h * (float)_afterTex.width / Mathf.Max(1, _afterTex.height)));
+            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            Graphics.Blit(_afterTex, rt);
+            var previous = RenderTexture.active;
+            RenderTexture.active = rt;
+            var small = new Texture2D(w, h, TextureFormat.RGBA32, false);
+            small.ReadPixels(new Rect(0, 0, w, h), 0, 0);
+            small.Apply();
+            RenderTexture.active = previous;
+            RenderTexture.ReleaseTemporary(rt);
+
+            int index = _thumbs.Count;
+            var cell = UiKit.Column(_thumbRow.transform, "Thumb", 0, 2f);
+            UiKit.Layout(cell, -1f, 1f);
+            var frameRt = UiKit.Create("Frame", cell.transform);
+            var frame = frameRt.gameObject.AddComponent<Image>();
+            frame.color = UiKit.ControlDark;
+            UiKit.Layout(frame, 42f);
+            frameRt.gameObject.AddComponent<Button>().onClick.AddListener(() => ThumbClicked(index));
+            var imageRt = UiKit.Create("Image", frameRt);
+            imageRt.anchorMin = Vector2.zero;
+            imageRt.anchorMax = Vector2.one;
+            imageRt.offsetMin = new Vector2(2f, 2f);
+            imageRt.offsetMax = new Vector2(-2f, -2f);
+            var raw = imageRt.gameObject.AddComponent<RawImage>();
+            raw.texture = small;
+            raw.raycastTarget = false;
+            var fit = imageRt.gameObject.AddComponent<AspectRatioFitter>();
+            fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+            fit.aspectRatio = (float)w / h;
+            var label = UiKit.Label(cell.transform, seed.ToString(), UiKit.SmallFont - 1f, UiKit.Muted, TextAlignmentOptions.Center);
+            UiKit.Layout(label, 14f);
+            _thumbs.Add((frame, small, path, seed));
+        }
+
+        void ThumbClicked(int index)
+        {
+            if (index < 0 || index >= _thumbs.Count || _generating)
+                return;
+            bool twice = index == _lastThumbClick && Time.unscaledTime - _lastThumbTime < 0.4f;
+            bool selected = _lastOutput == _thumbs[index].path;
+            _lastThumbClick = index;
+            _lastThumbTime = Time.unscaledTime;
+            _thumbOpen++;
+            if (twice)
+            {
+                _s.seed = _thumbs[index].seed;
+                _s.randomSeed = false;
+                _seed.SetTextWithoutNotify(_s.seed.ToString());
+                if (_randomToggle != null)
+                    _randomToggle.SetIsOnWithoutNotify(false);
+                _s.Save();
+                return;
+            }
+            if (selected)
+            {
+                StartCoroutine(OpenThumbLater(_thumbOpen, _thumbs[index].path));
+                return;
+            }
+            _lastOutput = _thumbs[index].path;
+            LoadAfter(_lastOutput);
+            SelectThumb(index);
+        }
+
+        System.Collections.IEnumerator OpenThumbLater(int ticket, string path)
+        {
+            yield return new WaitForSecondsRealtime(0.4f);
+            if (ticket == _thumbOpen)
+                OpenPath(path);
+        }
+
+        void SelectThumb(int index)
+        {
+            for (int i = 0; i < _thumbs.Count; i++)
+                _thumbs[i].frame.color = i == index ? UiKit.Accent : UiKit.ControlDark;
         }
 
         bool LoadAfter(string path)
@@ -897,18 +1097,22 @@ namespace Doris.Realify.RTE
             var now = DateTime.Now;
             var t = _timeline;
             var active = t.Active;
-            float overall = t.Overall(now);
+            float overall = (_batchIndex + t.Overall(now)) / Mathf.Max(1, _batchCount);
             _runFill.anchorMax = new Vector2(overall, 1f);
             Set(_runPercent, $"{Mathf.RoundToInt(overall * 100f)} %");
+            var prefix = _batchCount > 1 ? F("Run_Image", "Image {0} / {1}", _batchIndex + 1, _batchCount) + " · " : "";
             if (active == null)
-                Set(_runStatus, T("Run_Finalizing", "Finalisation"));
+                Set(_runStatus, prefix + T("Run_Finalizing", "Finalisation"));
             else if (active.Key == "denoise" && active.Detail.Length > 0)
-                Set(_runStatus, active.Label + " · " + active.Detail.ToLower(Culture));
+                Set(_runStatus, prefix + active.Label + " · " + active.Detail.ToLower(Culture));
             else
-                Set(_runStatus, active.Label);
+                Set(_runStatus, prefix + active.Label);
 
-            Set(_runElapsed, F("Run_Elapsed", "Écoulé {0}", FormatSeconds(t.Elapsed(now))));
+            Set(_runElapsed, F("Run_Elapsed", "Écoulé {0}", FormatSeconds(_batchCount > 1 ? (float)(now - _batchStarted).TotalSeconds : t.Elapsed(now))));
             float remaining = t.Remaining(now);
+            int left = _batchCount - _batchIndex - 1;
+            if (left > 0)
+                remaining += left * (_batchIndex > 0 ? _batchWall / _batchIndex : t.Elapsed(now) + t.Remaining(now));
             if (t.Overrun(now))
                 Set(_runRemaining, T("Run_Overrun", "Plus long que prévu, patientez…"));
             else if (remaining < 1f)

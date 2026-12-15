@@ -1,12 +1,15 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <StringResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 	<Resources>
+		<StringResource id="ID_Realify_Batch_Note" value="One capture of the view, a different seed per image."/>
+
 		<StringResource id="ID_Realify_Btn_Cancel" value="Cancel"/>
 		<StringResource id="ID_Realify_Btn_Check" value="Check"/>
 		<StringResource id="ID_Realify_Btn_Confirm" value="Confirm?"/>
 		<StringResource id="ID_Realify_Btn_Delete" value="Delete"/>
 		<StringResource id="ID_Realify_Btn_Download" value="Download {0} ({1})"/>
 		<StringResource id="ID_Realify_Btn_Generate" value="Generate"/>
+		<StringResource id="ID_Realify_Btn_GenerateMany" value="Generate {0} images"/>
 		<StringResource id="ID_Realify_Btn_Install" value="Install the model"/>
 		<StringResource id="ID_Realify_Btn_InstallShort" value="Install"/>
 		<StringResource id="ID_Realify_Btn_OpenFolder" value="Open folder"/>
@@ -19,6 +22,8 @@
 		<StringResource id="ID_Realify_Btn_RestartConfirm" value="Confirm: delete everything and download again"/>
 		<StringResource id="ID_Realify_Btn_Resume" value="Resume installation"/>
 		<StringResource id="ID_Realify_Btn_ResumeShort" value="Resume"/>
+		<StringResource id="ID_Realify_Btn_StopAfter" value="Stop after this one"/>
+		<StringResource id="ID_Realify_Btn_StopAfterSet" value="Stopping after this image"/>
 		<StringResource id="ID_Realify_Btn_Uninstall" value="Uninstall"/>
 
 		<StringResource id="ID_Realify_Chroma_Light" value="Light"/>
@@ -173,6 +178,7 @@
 		<StringResource id="ID_Realify_Note_DofCapped" value="Strict fidelity: depth of field is limited to “Light” so no object gets blurred."/>
 
 		<StringResource id="ID_Realify_Opt_Advanced" value="Advanced mode"/>
+		<StringResource id="ID_Realify_Opt_Batch" value="Number of images"/>
 		<StringResource id="ID_Realify_Opt_Chroma" value="Chromatic aberration"/>
 		<StringResource id="ID_Realify_Opt_Dof" value="Depth of field"/>
 		<StringResource id="ID_Realify_Opt_Fidelity" value="Fidelity to the view"/>
@@ -203,8 +209,12 @@
 		<StringResource id="ID_Realify_Prompt_Label" value="Generated prompt (editable)"/>
 
 		<StringResource id="ID_Realify_Result_Cancelled" value="Generation cancelled (the model will be reloaded on the next render)."/>
+		<StringResource id="ID_Realify_Result_CancelledMany" value="Queue cancelled after {0} image(s) (the model will reload on the next render)."/>
 		<StringResource id="ID_Realify_Result_CaptureFailed" value="Unable to capture the view: {0}"/>
 		<StringResource id="ID_Realify_Result_Done" value="Done in {0}: {1}"/>
+		<StringResource id="ID_Realify_Result_DoneMany" value="{0} images done in {1}"/>
+		<StringResource id="ID_Realify_Result_DonePartial" value="{0} of {1} images done in {2} (queue stopped)"/>
+		<StringResource id="ID_Realify_Result_ErrorAfter" value="{0} image(s) done, then: {1}"/>
 		<StringResource id="ID_Realify_Result_ImageMissing" value="Image not found: {0}"/>
 		<StringResource id="ID_Realify_Result_NoPreview" value="preview unavailable"/>
 		<StringResource id="ID_Realify_Result_NoView" value="No Scene view: open or activate a Scene view."/>
@@ -218,6 +228,7 @@
 		<StringResource id="ID_Realify_Run_HintDefault" value="Default time estimates: they will improve with your next renders."/>
 		<StringResource id="ID_Realify_Run_HintFirst" value="The model loads only once per session: the next renders will be faster."/>
 		<StringResource id="ID_Realify_Run_HintHistory" value="Times estimated from your previous renders."/>
+		<StringResource id="ID_Realify_Run_Image" value="Image {0} / {1}"/>
 		<StringResource id="ID_Realify_Run_Overrun" value="Taking longer than expected, please wait…"/>
 		<StringResource id="ID_Realify_Run_Remaining" value="≈ {0} left"/>
 
@@ -248,6 +259,8 @@
 		<StringResource id="ID_Realify_Step_Prompt" value="Reading the view and instructions"/>
 		<StringResource id="ID_Realify_Step_Start" value="Starting Python"/>
 		<StringResource id="ID_Realify_Step_Upscale" value="Upscaling to {0} × {1}"/>
+
+		<StringResource id="ID_Realify_Thumb_Hint" value="Click: show the image; click the selected thumbnail: open it. Double-click: reuse its seed."/>
 
 		<StringResource id="ID_Realify_Time_Afternoon" value="Afternoon"/>
 		<StringResource id="ID_Realify_Time_Day" value="Day"/>

@@ -17,6 +17,7 @@ namespace Doris.Realify
         public static string[] WeatherLabels => new[] { T("Weather_Clear", "Dégagé"), T("Weather_Few", "Peu nuageux"), T("Weather_Cloudy", "Nuageux"), T("Weather_Overcast", "Couvert"), T("Weather_Fog", "Brouillard"), T("Weather_Rain", "Pluie"), T("Weather_Thunder", "Orage"), T("Weather_Storm", "Tempête"), T("Weather_Snow", "Neige") };
         public static string[] DetailsWeightLabels => new[] { T("Weight_Normal", "Normale"), T("Weight_Strong", "Forte") };
         public static string[] SeaLabels => new[] { T("Sea_Calm", "Calme"), T("Sea_Rough", "Agitée"), T("Sea_Swell", "Forte houle"), T("Sea_None", "Sans objet") };
+        public static readonly int[] BatchCounts = { 1, 2, 4, 8 };
         public static string[] OutputLabels => new[] { T("Output_View", "Comme la vue"), "×2", "1080p", "1440p", "4K" };
         public static string[] FidelityLabels => new[] { T("Fidelity_Free", "Libre"), T("Fidelity_Balanced", "Équilibrée"), T("Fidelity_Strict", "Stricte") };
         public static string[] UpscaleLabels => new[] { T("Upscale_Fast", "Rapide (Lanczos)"), T("Upscale_Ai", "IA (Real-ESRGAN)") };
@@ -139,6 +140,7 @@ namespace Doris.Realify
         public string promptOverride = "";
         public string details = "";
         public int detailsWeight = 1;
+        public int batch;
         public int seed;
         public bool randomSeed = true;
         public bool openWhenDone = true;
@@ -336,6 +338,7 @@ namespace Doris.Realify
             s.output = Mathf.Clamp(s.output, 0, OutputLabels.Length - 1);
             s.fidelity = Mathf.Clamp(s.fidelity, 0, FidelityLabels.Length - 1);
             s.upscale = Mathf.Clamp(s.upscale, 0, UpscaleLabels.Length - 1);
+            s.batch = Mathf.Clamp(s.batch, 0, BatchCounts.Length - 1);
             return s;
         }
 
