@@ -327,7 +327,6 @@
 		<StringResource id="ID_Realify_Py_Save" value="Enregistrement {0} × {1}"/>
 		<StringResource id="ID_Realify_Py_Stalled" value="Téléchargement bloqué : aucune donnée reçue depuis {0} s"/>
 		<StringResource id="ID_Realify_Py_Step" value="Étape {0} / {1}"/>
-		<StringResource id="ID_Realify_Py_Text" value="Préservation des textes"/>
 		<StringResource id="ID_Realify_Py_UpscaleFallback" value="Agrandissement IA indisponible : redimensionnement classique"/>
 		<StringResource id="ID_Realify_Py_UpscaleTile" value="Agrandissement IA · zone {0} / {1}"/>
 		<StringResource id="ID_Realify_Py_UpscalerDownload" value="Téléchargement de l'agrandisseur IA (67 Mo, une seule fois)"/>

@@ -24,9 +24,12 @@ namespace Doris.Realify
         public static Texture2D Capture(Camera source, int excludedLayers, float fieldOfView = 0f)
         {
             var size = Size(source);
+            int scale = Mathf.Max(size.x, size.y) * 2 <= SystemInfo.maxTextureSize ? 2 : 1;
             var go = new GameObject("RealifyCapture") { hideFlags = HideFlags.DontSave };
             go.SetActive(false);
-            var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(size.x, size.y, GraphicsFormat.R8G8B8A8_SRGB, 24));
+            var rt = RenderTexture.GetTemporary(new RenderTextureDescriptor(size.x * scale, size.y * scale, GraphicsFormat.R8G8B8A8_SRGB, 24));
+            rt.filterMode = FilterMode.Bilinear;
+            RenderTexture small = null;
             var savedActive = RenderTexture.active;
             var disabled = new List<object>();
             var hidden = RealifyExclusions.Hide();
@@ -42,6 +45,7 @@ namespace Doris.Realify
                 CopyPipelineData(source, go);
                 go.SetActive(true);
                 cam.aspect = (float)size.x / size.y;
+                cam.allowMSAA = true;
                 if (fieldOfView > 0f && !cam.orthographic)
                     cam.fieldOfView = fieldOfView;
 
@@ -57,7 +61,14 @@ namespace Doris.Realify
                     cam.Render();
                     cam.targetTexture = null;
                 }
-                RenderTexture.active = rt;
+                var read = rt;
+                if (scale > 1)
+                {
+                    small = RenderTexture.GetTemporary(new RenderTextureDescriptor(size.x, size.y, GraphicsFormat.R8G8B8A8_SRGB, 0));
+                    Graphics.Blit(rt, small);
+                    read = small;
+                }
+                RenderTexture.active = read;
                 var tex = new Texture2D(size.x, size.y, TextureFormat.RGBA32, false, false);
                 tex.ReadPixels(new Rect(0, 0, size.x, size.y), 0, 0);
                 tex.Apply();
@@ -70,6 +81,8 @@ namespace Doris.Realify
                 RealifyExclusions.Restore(hidden);
                 RenderTexture.active = savedActive;
                 RenderTexture.ReleaseTemporary(rt);
+                if (small != null)
+                    RenderTexture.ReleaseTemporary(small);
                 Object.DestroyImmediate(go);
             }
         }

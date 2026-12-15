@@ -327,7 +327,6 @@
 		<StringResource id="ID_Realify_Py_Save" value="Saving {0} × {1}"/>
 		<StringResource id="ID_Realify_Py_Stalled" value="Download stalled: no data received for {0} s"/>
 		<StringResource id="ID_Realify_Py_Step" value="Step {0} / {1}"/>
-		<StringResource id="ID_Realify_Py_Text" value="Preserving text"/>
 		<StringResource id="ID_Realify_Py_UpscaleFallback" value="AI upscaling unavailable: standard resizing"/>
 		<StringResource id="ID_Realify_Py_UpscaleTile" value="AI upscaling · tile {0} / {1}"/>
 		<StringResource id="ID_Realify_Py_UpscalerDownload" value="Downloading the AI upscaler (67 MB, only once)"/>

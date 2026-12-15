@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1
+- Préservation des textes supprimée : les zones de texte de la capture Unity ne sont plus recollées sur l'image IA (effet de collage, de flou et de superposition). Les textes sont entièrement redessinés par FLUX, guidé par le prompt.
+- Le lecteur de texte (rapidocr_onnxruntime) n'est plus installé ; une installation existante n'a rien à refaire.
+- Capture anticrénelée : la vue est rendue au double de sa résolution puis réduite (suréchantillonnage 4×). Plus de bords en escalier transmis à FLUX ni recopiés par la préservation des textes.
+
 ## 0.14.0
 - Composant « Realify Exclusions » (Add Component › Doris › Realify Exclusions) : les GameObjects de sa liste, enfants compris, sont masqués pendant la capture du rendu IA et réaffichés juste après.
 - File de rendus : « Nombre d'images » 1, 2, 4 ou 8. Une seule capture de la vue, un seed par image (tirés au hasard, ou qui se suivent avec un seed fixe). Le modèle reste chargé entre les images.
