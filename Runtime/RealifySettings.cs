@@ -14,7 +14,7 @@ namespace Doris.Realify
         public const int GenerationPixels = 1024 * 1024;
 
         public static string[] TimeLabels => new[] { T("Time_Morning", "Matin"), T("Time_Day", "Jour"), T("Time_Afternoon", "Après-midi"), T("Time_Sunset", "Coucher de soleil"), T("Time_Night", "Nuit") };
-        public static string[] WeatherLabels => new[] { T("Weather_Clear", "Calme"), T("Weather_Cloudy", "Nuageux"), T("Weather_Fog", "Brouillard"), T("Weather_Rain", "Pluie"), T("Weather_Thunder", "Orage"), T("Weather_Storm", "Tempête"), T("Weather_Snow", "Neige") };
+        public static string[] WeatherLabels => new[] { T("Weather_Clear", "Dégagé"), T("Weather_Few", "Peu nuageux"), T("Weather_Cloudy", "Nuageux"), T("Weather_Overcast", "Couvert"), T("Weather_Fog", "Brouillard"), T("Weather_Rain", "Pluie"), T("Weather_Thunder", "Orage"), T("Weather_Storm", "Tempête"), T("Weather_Snow", "Neige") };
         public static string[] SeaLabels => new[] { T("Sea_Calm", "Calme"), T("Sea_Rough", "Agitée"), T("Sea_Swell", "Forte houle"), T("Sea_None", "Sans objet") };
         public static string[] OutputLabels => new[] { T("Output_View", "Comme la vue"), "×2", "1080p", "1440p", "4K" };
         public static string[] FidelityLabels => new[] { T("Fidelity_Free", "Libre"), T("Fidelity_Balanced", "Équilibrée"), T("Fidelity_Strict", "Stricte") };
@@ -70,7 +70,9 @@ namespace Doris.Realify
         static readonly string[] WeatherPrompts =
         {
             "clear sky",
-            "overcast sky, soft diffuse light",
+            "mostly clear blue sky with a few small scattered white cumulus clouds, bright direct sunlight",
+            "partly cloudy sky, large broken cumulus clouds with wide patches of blue sky, sunlight breaking through between the clouds",
+            "fully overcast grey sky, soft diffuse light",
             "dense fog, distant objects fading into haze",
             "falling rain, wet reflective surfaces, grey sky",
             "thunderstorm, dark dramatic clouds, distant lightning, heavy rain",
@@ -100,6 +102,9 @@ namespace Doris.Realify
             "Identical framing, perspective and camera angle; every object keeps its exact shape, position, count, colors and textures.",
         };
 
+        const string TextPrompt =
+            "All lettering, numbers, logos and signs are reproduced exactly as in the image, sharp and legible.";
+
         const string Realism =
             "Only the surface realism improves: true physical material response, natural micro-detail within the existing textures, true metal and glass reflections; high dynamic range, clean noise-free image, soft bounce light, contact shadows.";
 
@@ -114,6 +119,7 @@ namespace Doris.Realify
 
         public int timeOfDay = 1;
         public int weather;
+        public int weatherScale;
         public int sea;
         public int look = 1;
         public int lens = 1;
@@ -196,7 +202,7 @@ namespace Doris.Realify
                     sb.Append(UnderwaterBase).Append(' ');
                     sb.Append("Shot at ").Append(optics).Append(". ");
                     sb.Append(UnderwaterRealism).Append(' ');
-                    sb.Append(PreservePrompts[f]);
+                    sb.Append(PreservePrompts[f]).Append(' ').Append(TextPrompt);
                     return sb.ToString();
                 }
                 sb.Append(LookPrompts[Mathf.Clamp(look, 0, LookPrompts.Length - 1)]).Append(", ");
@@ -214,7 +220,7 @@ namespace Doris.Realify
                 if (water == RealifyWaterState.Surface)
                     sb.Append(SurfaceBase).Append(' ');
                 sb.Append(Realism).Append(' ');
-                sb.Append(PreservePrompts[f]);
+                sb.Append(PreservePrompts[f]).Append(' ').Append(TextPrompt);
                 return sb.ToString();
             }
         }
@@ -281,6 +287,9 @@ namespace Doris.Realify
                 catch (Exception e) { Debug.LogWarning("[Realify] " + e.Message); }
             }
             s.timeOfDay = Mathf.Clamp(s.timeOfDay, 0, TimeLabels.Length - 1);
+            if (s.weatherScale < 1 && !string.IsNullOrEmpty(json) && s.weather >= 1)
+                s.weather += 2;
+            s.weatherScale = 1;
             s.weather = Mathf.Clamp(s.weather, 0, WeatherLabels.Length - 1);
             s.sea = Mathf.Clamp(s.sea, 0, SeaLabels.Length - 1);
             s.output = Mathf.Clamp(s.output, 0, OutputLabels.Length - 1);

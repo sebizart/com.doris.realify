@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.11.0
+- Textes préservés automatiquement : les zones de texte de la capture Unity (noms, numéros, panneaux, logos) sont détectées (RapidOCR) et leur dessin est recopié net dans l'image IA, en gardant l'éclairage et la couleur du rendu.
+- Météo : deux niveaux de nuages intermédiaires, « Peu nuageux » et « Nuageux » (nuages fragmentés avec du ciel bleu), entre « Dégagé » et « Couvert ». Les réglages enregistrés gardent leur météo.
+- Prompt : consigne de lisibilité des lettres, chiffres, logos et panneaux.
+- Installation : lecteur de texte rapidocr_onnxruntime ajouté (environ 80 Mo, une seule fois).
+
 ## 0.10.2
 - Corrigé : « name 'Image' is not defined » au rendu avec un effet d'objectif actif.
 - Le serveur Python redémarre de lui-même quand son script a changé (une mise à jour du plugin s'applique sans relancer Unity).

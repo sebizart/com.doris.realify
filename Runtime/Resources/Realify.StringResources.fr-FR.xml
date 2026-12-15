@@ -260,9 +260,11 @@
 		<StringResource id="ID_Realify_Water_Surface" value="à la surface de l'eau"/>
 		<StringResource id="ID_Realify_Water_Under" value="sous l'eau"/>
 
-		<StringResource id="ID_Realify_Weather_Clear" value="Calme"/>
+		<StringResource id="ID_Realify_Weather_Clear" value="Dégagé"/>
 		<StringResource id="ID_Realify_Weather_Cloudy" value="Nuageux"/>
+		<StringResource id="ID_Realify_Weather_Few" value="Peu nuageux"/>
 		<StringResource id="ID_Realify_Weather_Fog" value="Brouillard"/>
+		<StringResource id="ID_Realify_Weather_Overcast" value="Couvert"/>
 		<StringResource id="ID_Realify_Weather_Rain" value="Pluie"/>
 		<StringResource id="ID_Realify_Weather_Snow" value="Neige"/>
 		<StringResource id="ID_Realify_Weather_Storm" value="Tempête"/>
@@ -299,6 +301,7 @@
 		<StringResource id="ID_Realify_Py_Save" value="Enregistrement {0} × {1}"/>
 		<StringResource id="ID_Realify_Py_Stalled" value="Téléchargement bloqué : aucune donnée reçue depuis {0} s"/>
 		<StringResource id="ID_Realify_Py_Step" value="Étape {0} / {1}"/>
+		<StringResource id="ID_Realify_Py_Text" value="Préservation des textes"/>
 		<StringResource id="ID_Realify_Py_UpscaleFallback" value="Agrandissement IA indisponible : redimensionnement classique"/>
 		<StringResource id="ID_Realify_Py_UpscaleTile" value="Agrandissement IA · zone {0} / {1}"/>
 		<StringResource id="ID_Realify_Py_UpscalerDownload" value="Téléchargement de l'agrandisseur IA (67 Mo, une seule fois)"/>

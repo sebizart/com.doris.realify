@@ -286,7 +286,7 @@ namespace Doris.Realify.RTE
 
             var simple = Section(m);
             Choice(simple, T("Opt_Time", "Moment de la journée"), RealifySettings.TimeLabels, _s.timeOfDay, i => { _s.timeOfDay = i; OptionsChanged(); }, 3);
-            Choice(simple, T("Opt_Weather", "Météo"), RealifySettings.WeatherLabels, _s.weather, i => { _s.weather = i; OptionsChanged(); }, 4);
+            Choice(simple, T("Opt_Weather", "Météo"), RealifySettings.WeatherLabels, _s.weather, i => { _s.weather = i; OptionsChanged(); }, 3);
             Choice(simple, T("Opt_Sea", "Mer"), RealifySettings.SeaLabels, _s.sea, i => { _s.sea = i; OptionsChanged(); }, 0);
             UiKit.Separator(simple);
             Choice(simple, T("Opt_Look", "Rendu"), RealifySettings.LookLabels, _s.look, i => { _s.look = i; OptionsChanged(); }, 0);

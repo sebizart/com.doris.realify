@@ -18,10 +18,10 @@ namespace Doris.Realify
         public const string TorchBackend = "cu130";
         public const string UvUrl = "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-pc-windows-msvc.zip";
         public const string ScriptResource = "DorisRealify/realify_server.py";
-        public const string PackagesStamp = "torch-cu130;torchvision;diffusers;transformers;accelerate;pillow;safetensors;sdnq;spandrel;5";
+        public const string PackagesStamp = "torch-cu130;torchvision;diffusers;transformers;accelerate;pillow;safetensors;sdnq;spandrel;rapidocr;6";
         public static string ApproxSize => T("Env_ApproxSize", "≈ 9 Go à télécharger (PyTorch ≈ 3,5 Go, modèle 5,5 Go)");
 
-        static readonly string[] Packages = { "torch", "torchvision", "diffusers", "transformers", "accelerate", "pillow", "safetensors", "sdnq", "spandrel" };
+        static readonly string[] Packages = { "torch", "torchvision", "diffusers", "transformers", "accelerate", "pillow", "safetensors", "sdnq", "spandrel", "rapidocr_onnxruntime" };
 
         public static string Root => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Doris", "Realify");
         public static string UvExe => Path.Combine(Root, "uv", "uv.exe");
