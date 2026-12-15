@@ -65,6 +65,14 @@
 		<StringResource id="ID_Realify_Halo_None" value="Aucun"/>
 		<StringResource id="ID_Realify_Halo_Strong" value="Marqué"/>
 
+		<StringResource id="ID_Realify_Help_Add" value="Ajouter un détail"/>
+		<StringResource id="ID_Realify_Help_Color" value="Changer une couleur"/>
+		<StringResource id="ID_Realify_Help_Light" value="Préciser une lumière"/>
+		<StringResource id="ID_Realify_Help_Material" value="Préciser un matériau"/>
+		<StringResource id="ID_Realify_Help_Rules" value="• Une phrase par changement, en anglais de préférence.&#10;• Texte exact entre guillemets.&#10;• Importance « Forte » pour un changement.&#10;• Déplacer ou supprimer un objet : non pris en charge, faites-le dans la scène."/>
+		<StringResource id="ID_Realify_Help_Text" value="Changer un texte"/>
+		<StringResource id="ID_Realify_Help_Title" value="Exemples d'indications (cliquez pour ajouter)"/>
+
 		<StringResource id="ID_Realify_Hub_BadResponse" value="réponse Hugging Face illisible"/>
 		<StringResource id="ID_Realify_Hub_Gated" value="accès restreint (compte Hugging Face requis)"/>
 		<StringResource id="ID_Realify_Hub_NoRevision" value="révision introuvable"/>

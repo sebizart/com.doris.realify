@@ -65,6 +65,14 @@
 		<StringResource id="ID_Realify_Halo_None" value="None"/>
 		<StringResource id="ID_Realify_Halo_Strong" value="Strong"/>
 
+		<StringResource id="ID_Realify_Help_Add" value="Add a detail"/>
+		<StringResource id="ID_Realify_Help_Color" value="Change a color"/>
+		<StringResource id="ID_Realify_Help_Light" value="Describe a light"/>
+		<StringResource id="ID_Realify_Help_Material" value="Describe a material"/>
+		<StringResource id="ID_Realify_Help_Rules" value='• One sentence per change, preferably in English.&#10;• Exact text in quotes.&#10;• Importance "Strong" for a change.&#10;• Moving or removing an object is not supported: do it in the scene.'/>
+		<StringResource id="ID_Realify_Help_Text" value="Change a text"/>
+		<StringResource id="ID_Realify_Help_Title" value="Instruction examples (click to add)"/>
+
 		<StringResource id="ID_Realify_Hub_BadResponse" value="unreadable Hugging Face response"/>
 		<StringResource id="ID_Realify_Hub_Gated" value="restricted access (Hugging Face account required)"/>
 		<StringResource id="ID_Realify_Hub_NoRevision" value="revision not found"/>

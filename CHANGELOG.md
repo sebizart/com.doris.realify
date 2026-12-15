@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.13.0
+- Bouton « ? » à côté des Indications : exemples à ajouter d'un clic (changer un texte, une couleur, préciser une lumière, un matériau, ajouter un détail) et règles d'écriture.
+- Indications : les changements demandés (remplacer un texte, changer une couleur…) ne sont plus contredits par les consignes fixes du prompt, qui gardent tout le reste « à l'exception des changements demandés ».
+- Remplacement de texte : avec « Replace the text "A" with "B" » ou « remplace le texte « A » par « B » », la zone où « A » est détecté n'est plus recopiée depuis la capture ; les autres textes restent préservés.
+
 ## 0.12.0
 - Champ « Indications » toujours visible (remplace « Détails supplémentaires » du mode avancé) : ce qui y est écrit ouvre le prompt, là où FLUX y prête le plus d'attention.
 - Importance « Forte » (par défaut) : les indications sont aussi rappelées à la fin du prompt.

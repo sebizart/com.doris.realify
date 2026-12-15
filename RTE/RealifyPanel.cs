@@ -330,10 +330,50 @@ namespace Doris.Realify.RTE
             UiKit.Layout(_outputLabel, 16f);
 
             var hints = Section(m);
-            var detailsLabel = UiKit.Label(hints, T("Details_Label", "Indications (facultatif)"), UiKit.SmallFont, UiKit.Muted);
-            UiKit.Layout(detailsLabel, 16f);
-            var details = MultiLine(hints, _s.details, v => _s.details = v.Trim(), T("Details_Placeholder", "ex. : le texte sur la coque est « SMIEC 01 », la lumière à droite est un projecteur orange"));
+            var detailsHeader = UiKit.Row(hints, "DetailsHeader", 8f, 18f);
+            var detailsLabel = UiKit.Label(detailsHeader.transform, T("Details_Label", "Indications (facultatif)"), UiKit.SmallFont, UiKit.Muted);
+            UiKit.Layout(detailsLabel, -1f, 1f);
+            GameObject helpBox = null;
+            var help = UiKit.Button(detailsHeader.transform, "?", () => helpBox.SetActive(!helpBox.activeSelf), UiKit.Accent, 18f);
+            help.GetComponentInChildren<TMP_Text>().fontSize = UiKit.SmallFont;
+            UiKit.Layout(help, -1f, 0f, 22f);
+            TMP_InputField details = null;
+            details = MultiLine(hints, _s.details, v => _s.details = v.Trim(), T("Details_Placeholder", "ex. : le texte sur la coque est « SMIEC 01 », la lumière à droite est un projecteur orange"));
             UiKit.Layout(details, 58f);
+            var box = UiKit.Column(hints, "DetailsHelp", 8, 3f);
+            box.gameObject.AddComponent<Image>().color = UiKit.Control;
+            helpBox = box.gameObject;
+            var boxTitle = UiKit.Label(box.transform, T("Help_Title", "Exemples d'indications (cliquez pour ajouter)"), UiKit.SmallFont, UiKit.TextColor);
+            UiKit.Layout(boxTitle, 18f);
+            foreach (var (label, example) in new[]
+            {
+                (T("Help_Text", "Changer un texte"), "Replace the text \"NORMAND INSTALLER\" on the hull with \"DORIS MARINE SEB\"."),
+                (T("Help_Color", "Changer une couleur"), "Paint the hull dark navy blue."),
+                (T("Help_Light", "Préciser une lumière"), "The light on the right is an orange sodium floodlight."),
+                (T("Help_Material", "Préciser un matériau"), "The deck is weathered teak wood."),
+                (T("Help_Add", "Ajouter un détail"), "A few seagulls in the sky."),
+            })
+            {
+                var caption = UiKit.Label(box.transform, label, UiKit.SmallFont, UiKit.Muted);
+                UiKit.Layout(caption, 15f);
+                var text = example;
+                var item = UiKit.Button(box.transform, text, () =>
+                {
+                    var current = details.text.Trim();
+                    _s.details = current.Length == 0 ? text : current + "\n" + text;
+                    details.SetTextWithoutNotify(_s.details);
+                }, UiKit.ControlDark, 32f);
+                var itemLabel = item.GetComponentInChildren<TMP_Text>();
+                itemLabel.fontSize = UiKit.SmallFont;
+                itemLabel.alignment = TextAlignmentOptions.MidlineLeft;
+                itemLabel.textWrappingMode = TextWrappingModes.Normal;
+                itemLabel.margin = new Vector4(6f, 0f, 6f, 0f);
+            }
+            var rules = UiKit.Label(box.transform, T("Help_Rules", "• Une phrase par changement, en anglais de préférence.\n• Texte exact entre guillemets.\n• Importance « Forte » pour un changement.\n• Déplacer ou supprimer un objet : non pris en charge, faites-le dans la scène."), UiKit.SmallFont, UiKit.Muted);
+            rules.textWrappingMode = TextWrappingModes.Normal;
+            rules.alignment = TextAlignmentOptions.TopLeft;
+            UiKit.Layout(rules, 76f);
+            helpBox.SetActive(false);
             Choice(hints, T("Details_Weight", "Importance"), RealifySettings.DetailsWeightLabels, _s.detailsWeight, i => _s.detailsWeight = i, 0);
             var detailsHint = UiKit.Label(hints, T("Details_Hint", "En anglais, FLUX suit mieux les indications. Mettez le texte exact entre guillemets."), UiKit.SmallFont, UiKit.Muted);
             detailsHint.textWrappingMode = TextWrappingModes.Normal;

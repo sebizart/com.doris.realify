@@ -398,7 +398,7 @@ def render(_pipe, _job, _tracker):
             phase("upscale", 0.0, f"Redimensionnement {_target[0]} × {_target[1]}", _id, "Resize", _target[0], _target[1])
             _result = _result.resize(_target, Image.LANCZOS)
             _upscaled = "Lanczos"
-    _result = preserve_text(_result, _source, _id)
+    _result = preserve_text(_result, _source, _id, replaced_texts(_job.get("prompt", "")))
     _result = lens_effects(_result, _job.get("effects") or {})
     phase("finalize", 0.0, f"Enregistrement {_target[0]} × {_target[1]}", _id, "Save", _target[0], _target[1])
     _output = Path(_job["output"])
@@ -469,12 +469,54 @@ def text_boxes(_source):
     return _boxes
 
 
-def preserve_text(_result, _source, _id):
+def replaced_texts(_prompt):
+    import re
+
+    _open, _close = "\"«“'", "\"»”'"
+    _pattern = (
+        r"(?i)\b(?:replace|remplace\w*|change\w*|modifi\w*)\b[^" + _open + r"]{0,80}[" + _open + r"]\s*([^" + _close + r"]+?)\s*[" + _close + r"]"
+        r"[^" + _open + r"]{0,80}?\b(?:with|by|par|to|into|en|pour)\b\s*[" + _open + r"]"
+    )
+    return {_m.strip() for _m in re.findall(_pattern, _prompt) if _m.strip()}
+
+
+def text_key(_text):
+    return "".join(_c for _c in _text.upper() if _c.isalnum())
+
+
+def is_replaced(_text, _olds):
+    import difflib
+
+    _key = text_key(_text)
+    if len(_key) < 2:
+        return False
+    for _old in _olds:
+        _target = text_key(_old)
+        if not _target:
+            continue
+        if len(_key) >= 3 and (_key in _target or _target in _key):
+            return True
+        _matcher = difflib.SequenceMatcher(None, _key, _target)
+        if _matcher.ratio() >= 0.75:
+            return True
+        _match = _matcher.find_longest_match(0, len(_key), 0, len(_target))
+        if len(_key) >= 4 and _match.size >= 0.75 * len(_key):
+            return True
+        if len(_key) >= 4 and any(difflib.SequenceMatcher(None, _key, text_key(_word)).ratio() >= 0.75 for _word in _old.split()):
+            return True
+    return False
+
+
+def preserve_text(_result, _source, _id, _olds=()):
     try:
         _boxes = text_boxes(_source)
     except Exception:
         traceback.print_exc()
         return _result
+    _skipped = [_t for _, _t in _boxes if is_replaced(_t, _olds)]
+    _boxes = [_b for _b in _boxes if not is_replaced(_b[1], _olds)]
+    if _skipped:
+        print("[Realify] textes à remplacer, non préservés : " + " | ".join(_skipped), file=sys.stderr)
     if not _boxes:
         return _result
     import numpy as np

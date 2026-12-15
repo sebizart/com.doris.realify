@@ -198,13 +198,13 @@ namespace Doris.Realify
                 int f = Mathf.Clamp(fidelity, 0, FidelityPrompts.Length - 1);
                 var optics = Optics();
                 var sb = new StringBuilder();
-                sb.Append(FidelityPrompts[f]).Append(' ');
+                sb.Append(Keep(FidelityPrompts[f])).Append(' ');
                 if (water == RealifyWaterState.Underwater)
                 {
                     sb.Append(UnderwaterBase).Append(' ');
                     sb.Append("Shot at ").Append(optics).Append(". ");
                     sb.Append(UnderwaterRealism).Append(' ');
-                    sb.Append(PreservePrompts[f]).Append(' ').Append(TextPrompt);
+                    sb.Append(Keep(PreservePrompts[f])).Append(' ').Append(Keep(TextPrompt));
                     return sb.ToString();
                 }
                 sb.Append(LookPrompts[Mathf.Clamp(look, 0, LookPrompts.Length - 1)]).Append(", ");
@@ -218,11 +218,11 @@ namespace Doris.Realify
                 var seaText = SeaPrompts[Mathf.Clamp(sea, 0, SeaPrompts.Length - 1)];
                 if (seaText.Length > 0)
                     sb.Append("; ").Append(seaText);
-                sb.Append(". Weather and light change only the sky and the sea; object colors stay exactly as in the image. ");
+                sb.Append(". Weather and light change only the sky and the sea; ").Append(Keep("object colors stay exactly as in the image.")).Append(' ');
                 if (water == RealifyWaterState.Surface)
                     sb.Append(SurfaceBase).Append(' ');
                 sb.Append(Realism).Append(' ');
-                sb.Append(PreservePrompts[f]).Append(' ').Append(TextPrompt);
+                sb.Append(Keep(PreservePrompts[f])).Append(' ').Append(Keep(TextPrompt));
                 return sb.ToString();
             }
         }
@@ -251,14 +251,18 @@ namespace Doris.Realify
 
         public string RunPrompt => advanced ? FinalPrompt : WithDetails(SimplePrompt);
 
+        bool HasDetails => !string.IsNullOrWhiteSpace(details);
+
+        string Keep(string rule) => HasDetails ? rule.TrimEnd('.', ' ') + ", apart from the requested changes." : rule;
+
         string WithDetails(string prompt)
         {
-            if (string.IsNullOrWhiteSpace(details))
+            if (!HasDetails)
                 return prompt;
             var d = System.Text.RegularExpressions.Regex.Replace(details.Trim(), @"\s*\n\s*", " ");
             if (!".!?;".Contains(d[d.Length - 1]))
                 d += ".";
-            var text = d + " " + prompt;
+            var text = "Requested changes: " + d + " " + prompt;
             if (detailsWeight >= 1)
                 text += " Make sure that: " + d;
             return text;
