@@ -15,6 +15,7 @@ namespace Doris.Realify
 
         public static string[] TimeLabels => new[] { T("Time_Morning", "Matin"), T("Time_Day", "Jour"), T("Time_Afternoon", "Après-midi"), T("Time_Sunset", "Coucher de soleil"), T("Time_Night", "Nuit") };
         public static string[] WeatherLabels => new[] { T("Weather_Clear", "Dégagé"), T("Weather_Few", "Peu nuageux"), T("Weather_Cloudy", "Nuageux"), T("Weather_Overcast", "Couvert"), T("Weather_Fog", "Brouillard"), T("Weather_Rain", "Pluie"), T("Weather_Thunder", "Orage"), T("Weather_Storm", "Tempête"), T("Weather_Snow", "Neige") };
+        public static string[] DetailsWeightLabels => new[] { T("Weight_Normal", "Normale"), T("Weight_Strong", "Forte") };
         public static string[] SeaLabels => new[] { T("Sea_Calm", "Calme"), T("Sea_Rough", "Agitée"), T("Sea_Swell", "Forte houle"), T("Sea_None", "Sans objet") };
         public static string[] OutputLabels => new[] { T("Output_View", "Comme la vue"), "×2", "1080p", "1440p", "4K" };
         public static string[] FidelityLabels => new[] { T("Fidelity_Free", "Libre"), T("Fidelity_Balanced", "Équilibrée"), T("Fidelity_Strict", "Stricte") };
@@ -137,6 +138,7 @@ namespace Doris.Realify
         public string model = "flux";
         public string promptOverride = "";
         public string details = "";
+        public int detailsWeight = 1;
         public int seed;
         public bool randomSeed = true;
         public bool openWhenDone = true;
@@ -243,11 +245,23 @@ namespace Doris.Realify
         {
             get
             {
-                var text = HasPromptOverride ? promptOverride.Trim() : AutoPrompt;
-                if (advanced && !string.IsNullOrWhiteSpace(details))
-                    text += " Additional details: " + details.Trim();
-                return text;
+                return WithDetails(HasPromptOverride ? promptOverride.Trim() : AutoPrompt);
             }
+        }
+
+        public string RunPrompt => advanced ? FinalPrompt : WithDetails(SimplePrompt);
+
+        string WithDetails(string prompt)
+        {
+            if (string.IsNullOrWhiteSpace(details))
+                return prompt;
+            var d = System.Text.RegularExpressions.Regex.Replace(details.Trim(), @"\s*\n\s*", " ");
+            if (!".!?;".Contains(d[d.Length - 1]))
+                d += ".";
+            var text = d + " " + prompt;
+            if (detailsWeight >= 1)
+                text += " Make sure that: " + d;
+            return text;
         }
 
         public bool AiUpscale => !advanced || upscale == 1;
@@ -292,6 +306,7 @@ namespace Doris.Realify
             s.weatherScale = 1;
             s.weather = Mathf.Clamp(s.weather, 0, WeatherLabels.Length - 1);
             s.sea = Mathf.Clamp(s.sea, 0, SeaLabels.Length - 1);
+            s.detailsWeight = Mathf.Clamp(s.detailsWeight, 0, DetailsWeightLabels.Length - 1);
             s.output = Mathf.Clamp(s.output, 0, OutputLabels.Length - 1);
             s.fidelity = Mathf.Clamp(s.fidelity, 0, FidelityLabels.Length - 1);
             s.upscale = Mathf.Clamp(s.upscale, 0, UpscaleLabels.Length - 1);

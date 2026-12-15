@@ -27,8 +27,10 @@
 
 		<StringResource id="ID_Realify_Culture" value="fr-FR"/>
 
-		<StringResource id="ID_Realify_Details_Label" value="Détails supplémentaires (facultatif)"/>
-		<StringResource id="ID_Realify_Details_Placeholder" value="ex. : coque rouge, port industriel en arrière-plan"/>
+		<StringResource id="ID_Realify_Details_Hint" value="En anglais, FLUX suit mieux les indications. Mettez le texte exact entre guillemets."/>
+		<StringResource id="ID_Realify_Details_Label" value="Indications (facultatif)"/>
+		<StringResource id="ID_Realify_Details_Placeholder" value="ex. : le texte sur la coque est « SMIEC 01 », la lumière à droite est un projecteur orange"/>
+		<StringResource id="ID_Realify_Details_Weight" value="Importance"/>
 
 		<StringResource id="ID_Realify_Dof_Light" value="Légère"/>
 		<StringResource id="ID_Realify_Dof_None" value="Tout net"/>
@@ -269,6 +271,9 @@
 		<StringResource id="ID_Realify_Weather_Snow" value="Neige"/>
 		<StringResource id="ID_Realify_Weather_Storm" value="Tempête"/>
 		<StringResource id="ID_Realify_Weather_Thunder" value="Orage"/>
+
+		<StringResource id="ID_Realify_Weight_Normal" value="Normale"/>
+		<StringResource id="ID_Realify_Weight_Strong" value="Forte"/>
 
 		<StringResource id="ID_Realify_Py_BlocksFailed" value="Certains blocs n'ont pas pu être téléchargés (détails dans la console)."/>
 		<StringResource id="ID_Realify_Py_CheckHub" value="Vérification de l'accès à Hugging Face"/>

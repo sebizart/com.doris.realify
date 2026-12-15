@@ -329,6 +329,16 @@ namespace Doris.Realify.RTE
             _outputLabel = UiKit.Label(simple, "", UiKit.SmallFont, UiKit.Muted);
             UiKit.Layout(_outputLabel, 16f);
 
+            var hints = Section(m);
+            var detailsLabel = UiKit.Label(hints, T("Details_Label", "Indications (facultatif)"), UiKit.SmallFont, UiKit.Muted);
+            UiKit.Layout(detailsLabel, 16f);
+            var details = MultiLine(hints, _s.details, v => _s.details = v.Trim(), T("Details_Placeholder", "ex. : le texte sur la coque est « SMIEC 01 », la lumière à droite est un projecteur orange"));
+            UiKit.Layout(details, 58f);
+            Choice(hints, T("Details_Weight", "Importance"), RealifySettings.DetailsWeightLabels, _s.detailsWeight, i => _s.detailsWeight = i, 0);
+            var detailsHint = UiKit.Label(hints, T("Details_Hint", "En anglais, FLUX suit mieux les indications. Mettez le texte exact entre guillemets."), UiKit.SmallFont, UiKit.Muted);
+            detailsHint.textWrappingMode = TextWrappingModes.Normal;
+            UiKit.Layout(detailsHint, 30f);
+
             var options = Section(m);
             var seedRow = UiKit.Row(options, "Seed", 8f);
             var seedLabel = UiKit.Label(seedRow.transform, T("Opt_Seed", "Seed"));
@@ -391,9 +401,6 @@ namespace Doris.Realify.RTE
                     _prompt.SetTextWithoutNotify(_s.AutoPrompt);
             });
             UiKit.Layout(_prompt, 120f);
-            var detailsLabel = UiKit.Label(adv, T("Details_Label", "Détails supplémentaires (facultatif)"), UiKit.SmallFont, UiKit.Muted);
-            UiKit.Layout(detailsLabel, 16f);
-            UiKit.Input(adv, _s.details, T("Details_Placeholder", "ex. : coque rouge, port industriel en arrière-plan"), v => _s.details = v.Trim());
             _folder = UiKit.Input(FieldRow(adv, T("Opt_Folder", "Dossier")), _s.outputFolder, _s.ResolvedOutputFolder, v => _s.outputFolder = v.Trim());
             _advancedGroup.SetActive(_s.advanced);
             if (_s.advanced)
@@ -494,9 +501,9 @@ namespace Doris.Realify.RTE
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
         }
 
-        static TMP_InputField MultiLine(Transform parent, string value, UnityEngine.Events.UnityAction<string> onEndEdit)
+        static TMP_InputField MultiLine(Transform parent, string value, UnityEngine.Events.UnityAction<string> onEndEdit, string placeholder = "")
         {
-            var field = UiKit.Input(parent, value, "", onEndEdit);
+            var field = UiKit.Input(parent, value, placeholder, onEndEdit);
             field.lineType = TMP_InputField.LineType.MultiLineNewline;
             foreach (var t in field.GetComponentsInChildren<TMP_Text>(true))
             {
@@ -666,7 +673,7 @@ namespace Doris.Realify.RTE
                 StartInstall(false, model);
                 return;
             }
-            var prompt = _s.advanced ? _s.FinalPrompt : _s.SimplePrompt;
+            var prompt = _s.RunPrompt;
             _s.outputFolder = _folder.text.Trim();
             if (int.TryParse(_seed.text, out var typed))
                 _s.seed = Mathf.Clamp(typed, 0, 999999);

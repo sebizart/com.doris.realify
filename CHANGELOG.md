@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.0
+- Champ « Indications » toujours visible (remplace « Détails supplémentaires » du mode avancé) : ce qui y est écrit ouvre le prompt, là où FLUX y prête le plus d'attention.
+- Importance « Forte » (par défaut) : les indications sont aussi rappelées à la fin du prompt.
+
 ## 0.11.0
 - Textes préservés automatiquement : les zones de texte de la capture Unity (noms, numéros, panneaux, logos) sont détectées (RapidOCR) et leur dessin est recopié net dans l'image IA, en gardant l'éclairage et la couleur du rendu.
 - Météo : deux niveaux de nuages intermédiaires, « Peu nuageux » et « Nuageux » (nuages fragmentés avec du ciel bleu), entre « Dégagé » et « Couvert ». Les réglages enregistrés gardent leur météo.

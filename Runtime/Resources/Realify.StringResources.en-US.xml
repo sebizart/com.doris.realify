@@ -27,8 +27,10 @@
 
 		<StringResource id="ID_Realify_Culture" value="en-US"/>
 
-		<StringResource id="ID_Realify_Details_Label" value="Additional details (optional)"/>
-		<StringResource id="ID_Realify_Details_Placeholder" value="e.g. red hull, industrial harbour in the background"/>
+		<StringResource id="ID_Realify_Details_Hint" value="FLUX follows instructions best in English. Put exact text in quotes."/>
+		<StringResource id="ID_Realify_Details_Label" value="Instructions (optional)"/>
+		<StringResource id="ID_Realify_Details_Placeholder" value='e.g. the text on the hull is "SMIEC 01", the light on the right is an orange floodlight'/>
+		<StringResource id="ID_Realify_Details_Weight" value="Importance"/>
 
 		<StringResource id="ID_Realify_Dof_Light" value="Light"/>
 		<StringResource id="ID_Realify_Dof_None" value="All sharp"/>
@@ -269,6 +271,9 @@
 		<StringResource id="ID_Realify_Weather_Snow" value="Snow"/>
 		<StringResource id="ID_Realify_Weather_Storm" value="Storm"/>
 		<StringResource id="ID_Realify_Weather_Thunder" value="Thunderstorm"/>
+
+		<StringResource id="ID_Realify_Weight_Normal" value="Normal"/>
+		<StringResource id="ID_Realify_Weight_Strong" value="Strong"/>
 
 		<StringResource id="ID_Realify_Py_BlocksFailed" value="Some blocks could not be downloaded (details in the console)."/>
 		<StringResource id="ID_Realify_Py_CheckHub" value="Checking access to Hugging Face"/>

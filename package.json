@@ -1,6 +1,6 @@
 {
   "name": "com.doris.realify",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "displayName": "Doris Realify",
   "description": "Rendu photo-réaliste par IA (FLUX.2 klein) de la vue Scene RTE active, à partir d'un prompt.",
   "unity": "6000.0",
